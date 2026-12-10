@@ -1,0 +1,2952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<!-- Real inline SVG icon, NOT an empty data URI: an empty href="data:,"
+     icon is unusable, so browsers fall back to requesting /favicon.ico
+     from the site root — which 404s on a single-file host and showed up
+     as ~20% failed requests in Netlify Analytics. A valid data-URI icon
+     is honoured by Chrome, Edge, Firefox, Safari and mobile browsers,
+     so none of them ever request /favicon.ico. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E84142'/%3E%3Cpath d='M32 10 L55 54 L44 54 L32 31 L20 54 L9 54 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
+<link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E84142'/%3E%3Cpath d='M32 10 L55 54 L44 54 L32 31 L20 54 L9 54 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
+<title>Avalanche Pac Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://0.peerjs.com" crossorigin>
+<link rel="dns-prefetch" href="https://0.peerjs.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f3f5; --panel:#ffffff; --panel2:#eceef1; --ink:#14171c; --muted:#5b6470;
+    --line:#dde1e7; --red:#e84142; --red-dark:#c62f31; --gold:#e9a13b; --gold-soft:#fdf3df;
+    --green:#1d9e6c; --arena:#0b0e14; --chip:#14171c;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1015; --panel:#161a21; --panel2:#1e232d; --ink:#f2f4f7; --muted:#a7b0bd; --line:#2a303b; --chip:#f2f4f7; --gold-soft:#2b2113; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button,[role="button"],select,input{min-height:2.25rem}
+  button{font-family:inherit;cursor:pointer}
+  h1,h2,h3{font-family:"Sora",sans-serif;margin:0;line-height:1.08}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:28px 0 18px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .hero h1{font-size:clamp(2rem,5.5vw,3.4rem);font-weight:800;letter-spacing:-.02em}
+  .hero h1 .red{color:var(--red)}
+  .hero p{margin:10px 0 0;color:var(--muted);font-size:1.02rem;font-weight:600;max-width:56ch}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .badge{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:.82rem;font-weight:800}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .badge.redb{background:var(--red);border-color:var(--red);color:#fff}
+  .herocta{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 18px;font-weight:800;font-size:.95rem}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.primary:hover{background:var(--red-dark)}
+  .btn.dark{background:var(--chip);color:var(--bg);border-color:var(--chip)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:7px 12px;font-size:.85rem;border-radius:10px}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+  @media (max-width:940px){.layout{grid-template-columns:1fr}}
+  /* The Join column runs much taller than the arena; left alone, the
+     left column ended early and left a large empty patch of page
+     background under the game on wide screens. Keeping the arena
+     sticky means the game stays in view while the host scrolls the
+     lobby/leaderboard column — no void, and the host never loses
+     sight of the maze mid-scroll. */
+  @media (min-width:941px){.gamecard{position:sticky;top:14px}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card h2{font-size:1.15rem;font-weight:800}
+  .card h3{font-size:.98rem;font-weight:800}
+
+  /* ---------- HUD ---------- */
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .hud .cell{background:var(--panel2);border-radius:12px;padding:9px 12px}
+  .hud .k{font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .hud .v{font-family:"IBM Plex Mono",monospace;font-size:1.28rem;font-weight:700;margin-top:1px}
+  .hud .v.red{color:var(--red)}
+  .timerbar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-bottom:12px}
+  .timerbar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .3s linear}
+  .arenawrap{position:relative;background:var(--arena);border-radius:14px;overflow:hidden}
+  canvas#game{display:block;width:100%;height:auto}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,7,11,.82);padding:14px;text-align:center;overflow-y:auto}
+  @media (max-width:600px){ .overlay h3{font-size:1.2rem !important} .overlay .big{font-size:1.5rem !important} .overlay p{font-size:.86rem} }
+  .overlay.show{display:flex}
+  /* Lobby attract mode: while the demo chase runs behind the
+     "Ready to run?" panel, the scrim thins out and the text gets its
+     own backdrop, so the bulls hunting runners stay clearly visible
+     around the panel instead of hiding behind a near-opaque veil. */
+  .overlay.attract{background:rgba(5,7,11,.38)}
+  .overlay.attract .box{background:rgba(5,7,11,.62);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:20px 22px}
+  .overlay .box{max-width:440px;color:#f4f6f9}
+  .overlay h3{font-size:1.6rem;color:#fff}
+  .overlay p{color:#c3ccd8;font-weight:600;line-height:1.5}
+  .overlay .big{font-size:2.6rem}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .controls .spacer{flex:1}
+  .seg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;border-radius:8px;padding:6px 12px;font-weight:800;color:var(--muted);min-height:2rem}
+  .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .candlecfg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;background:var(--panel2);border-radius:12px;padding:10px 12px}
+  .candlecfg .lab{font-size:.85rem;font-weight:800}
+  .candlecfg .lab small{display:block;color:var(--muted);font-weight:600;font-size:.76rem;margin-top:2px;max-width:52ch}
+  .stepper{display:inline-flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .stepper button{border:0;background:transparent;font-size:1.1rem;font-weight:800;width:2.2rem;border-radius:8px;color:var(--ink);line-height:1}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .stepper .val{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1.15rem;min-width:2ch;text-align:center}
+  .keys{color:var(--muted);font-size:.83rem;font-weight:700}
+  /* ---------- control pad (the player's steering wheel) ----------
+     Phone layout order is fixed: the gameplay preview (arena) first,
+     the control pad DIRECTLY under it — nowhere else — and everything
+     for joining the lobby below that. The pad is a guest's main tool,
+     so it is BIG and high-contrast, styled as a dark console panel
+     fused to the arena so the two read as one game unit, in portrait
+     and landscape alike. It lights up red the moment the host
+     confirms the join (body.guest-in). The host never plays —
+     hosting only — so the pad never shows on the host's screen. */
+  .padwrap{display:none}
+  .is-guest .padwrap{display:block;margin:12px auto 0;max-width:400px;text-align:center;background:#0b0e14;border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:12px 16px 14px;color:#f4f6f9;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  .is-host .padwrap{display:none!important}
+  .padlabel{font-family:"Sora",sans-serif;font-weight:800;font-size:.95rem;letter-spacing:.02em;color:#f4f6f9}
+  body.guest-in .padlabel{color:#ff8a8b}
+  .padnote{margin-top:8px;color:#a7b0bd;font-size:.8rem;font-weight:700;line-height:1.45}
+  .dpad{display:grid;margin:10px auto 0;width:206px;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:7px;justify-content:center}
+  .dpad button{border:2px solid rgba(255,255,255,.35);background:#f2f4f7;color:#14171c;border-radius:16px;font-size:1.5rem;font-weight:800;min-height:64px;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .dpad button:active{background:var(--red);border-color:var(--red);color:#fff;transform:scale(.94)}
+  .dpad .blank{visibility:hidden}
+  body.guest-in .dpad button{border-color:var(--red)}
+  @media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+    /* Landscape play: the arena is capped to the screen height and
+       the pad sits directly under it, a touch smaller, so the maze
+       and its controls stay together at the top of the phone screen
+       with the lobby content below them. */
+    .arenawrap{max-width:min(100%,calc((100vh - 190px)*1.2667));max-width:min(100%,calc((100dvh - 190px)*1.2667));margin-left:auto;margin-right:auto}
+    .is-guest .padwrap{margin-top:8px;padding:8px 12px 10px}
+    .is-guest .padlabel{font-size:.82rem}
+    .is-guest .padnote{display:none}
+    .is-guest .dpad{width:164px;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:6px;margin-top:6px}
+    .is-guest .dpad button{min-height:50px;font-size:1.2rem;border-radius:12px}
+  }
+
+  /* ---------- side panels ---------- */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .qrbox{display:flex;gap:14px;align-items:center}
+  #qr{background:#fff;padding:8px;border-radius:12px;line-height:0;flex:none}
+  .roomcode{font-family:"IBM Plex Mono",monospace;font-size:1.32rem;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+  .joinsteps{margin:10px 0 0;padding-left:18px;color:var(--muted);font-weight:600;font-size:.9rem;line-height:1.55}
+  .field{margin-top:12px}
+  .field label{display:block;font-size:.75rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-weight:700}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .swatch{width:40px;height:40px;border-radius:11px;border:3px solid transparent;display:grid;place-items:center;background:var(--panel2)}
+  .swatch.on{border-color:var(--ink)}
+  .lobbyline{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+  .lobbybar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:6px}
+  .lobbybar i{display:block;height:100%;background:var(--green);transition:width .4s}
+  .full{width:100%;margin-top:12px}
+
+  /* leaderboard */
+  .lbhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .lbhead span{color:var(--muted);font-size:.8rem;font-weight:700}
+  .lb{list-style:none;margin:12px 0 0;padding:0;max-height:430px;overflow:auto}
+  .lb li{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:10px;font-size:.9rem}
+  .lb li:nth-child(odd){background:var(--panel2)}
+  .lb li.you{outline:2px solid var(--red);outline-offset:-2px;font-weight:800}
+  .lb li.eaten{opacity:.48}
+  .lb .rk{font-family:"IBM Plex Mono",monospace;font-weight:700;width:22px;color:var(--muted)}
+  .lb .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+  .lb .cn{font-family:"IBM Plex Mono",monospace;font-weight:700}
+  .lb .st{font-size:.72rem;font-weight:800}
+  .tri{width:20px;height:20px;flex:none}
+  .cutline{border-top:2px dashed var(--red);margin:4px 0;padding:4px 8px 0;font-size:.72rem;font-weight:800;color:var(--red);letter-spacing:.05em;text-transform:uppercase;list-style:none}
+
+  /* ---------- lower sections ---------- */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  @media (max-width:940px){.grid3{grid-template-columns:1fr}}
+  .lvl .tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:700;background:var(--gold-soft);color:#9a6206;border-radius:99px;padding:4px 10px;margin-bottom:10px}
+  @media (prefers-color-scheme: dark){.lvl .tag{color:var(--gold)}}
+  .lvl p,.howto p{color:var(--muted);font-weight:600;line-height:1.55;font-size:.93rem;margin:8px 0 0}
+  .lvl ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-weight:600;font-size:.9rem;line-height:1.6}
+  .howto ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-weight:600;line-height:1.65;font-size:.95rem}
+  .howto ol b,.lvl ul b{color:var(--ink)}
+  .fuji{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:12px}
+  .fuji div{min-width:150px}
+  .fuji .k{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .fuji .v{font-family:"IBM Plex Mono",monospace;font-weight:700;margin-top:2px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:16px}
+  @media (max-width:940px){.grid2{grid-template-columns:1fr}}
+  #qr svg{width:148px;height:148px;display:block}
+  .contract-code{background:#0b0e14;color:#d7e5f2;border-radius:12px;padding:14px;overflow:auto;max-height:360px;font-family:"IBM Plex Mono",monospace;font-size:.73rem;line-height:1.55;white-space:pre;margin:10px 0 0}
+  .steps{margin:10px 0 0;padding-left:20px;color:var(--muted);font-weight:600;line-height:1.65;font-size:.93rem}
+  .steps b{color:var(--ink)}
+  .steps a,.recmsg a{color:var(--red);font-weight:800}
+  .last-result{margin:10px 0 0;color:var(--muted);font-weight:600;line-height:1.55;font-size:.93rem}
+  .recmsg{margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-size:.9rem;line-height:1.55;word-break:break-word}
+  .recmsg.ok{border-color:var(--green)}
+  .recmsg.err{border-color:var(--red)}
+  .field input[type=text].addr{font-family:"IBM Plex Mono",monospace;font-size:.85rem}
+  .note{margin-top:16px;color:var(--muted);font-size:.85rem;font-weight:600;text-align:center}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--chip);color:var(--bg);font-weight:800;padding:12px 20px;border-radius:12px;transition:transform .3s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .netstatus{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-size:.88rem;line-height:1.5}
+  .netstatus .pill{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 9px;margin-right:6px;vertical-align:1px}
+  .pill.host{background:#dcfce7;color:#166534}.pill.guest{background:#dbeafe;color:#1e40af}.pill.solo{background:#fef3c7;color:#92400e}.pill.err{background:#fee2e2;color:#991b1b}.pill.wait{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+  @media (prefers-color-scheme: dark){.pill.host{background:#14532d;color:#bbf7d0}.pill.guest{background:#1e3a5f;color:#bfdbfe}.pill.solo{background:#451a03;color:#fde68a}.pill.err{background:#450a0a;color:#fecaca}}
+  .qrwarn{margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid #d97706;background:#fef3c7;color:#78350f;font-weight:700;font-size:.88rem;line-height:1.55}
+  @media (prefers-color-scheme: dark){.qrwarn{background:#451a03;color:#fde68a;border-color:#92400e}}
+  .joinlink{margin-top:10px;font-size:.8rem;font-weight:700;color:var(--muted);line-height:1.5;word-break:break-all}
+  .joinlink .mono{color:var(--ink);font-size:.78rem}
+  .fixsteps{margin:8px 0 0;padding-left:18px;color:var(--muted);font-weight:600;font-size:.85rem;line-height:1.55}
+  .fixsteps b{color:var(--ink)}
+  /* Join window: the 2-minute countdown players get to enter the
+     lobby. When it hits 0:00 — or the host presses Start — the card
+     gets .room-closed: the QR code, the join link, the QR-fix block
+     and the host's join steps all disappear, and the closed notice
+     shows instead. Nobody new can get in until a New lobby reopens
+     the window. */
+  .joinwindow{margin-top:12px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:11px 13px}
+  .joinwindow .jw-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .joinwindow .jw-lab{font-size:.75rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .joinwindow .jw-time{font-size:1.3rem;font-weight:700}
+  .joinwindow .jw-time.locked{color:var(--red)}
+  .jw-bar{height:8px;background:var(--panel);border-radius:99px;overflow:hidden;margin-top:7px}
+  .jw-bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .5s linear}
+  .joinwindow .jw-note{margin-top:8px;font-size:.83rem;font-weight:600;color:var(--muted);line-height:1.5}
+  .roomclosed{display:none;margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid var(--red);background:var(--gold-soft);font-weight:700;font-size:.88rem;line-height:1.55}
+  #joinCard.room-closed .roomclosed{display:block}
+  #joinCard.room-closed .qrbox,#joinCard.room-closed .joinlink,#joinCard.room-closed #qrWarn,#joinCard.room-closed #fixQrBlock,#joinCard.room-closed #hostJoinSteps{display:none!important}
+  /* Lobby gate: until the host clicks Open lobby, the card is
+     .lobby-not-open — the QR code, room code, join link, QR-fix block
+     and join steps stay hidden, the join timer sits frozen at 2:00,
+     and only the Open lobby button shows. Opening the lobby removes
+     the class, reveals everything and starts the countdown. */
+  #joinCard.lobby-not-open .qrbox,#joinCard.lobby-not-open .joinlink,#joinCard.lobby-not-open #qrWarn,#joinCard.lobby-not-open #fixQrBlock,#joinCard.lobby-not-open #hostJoinSteps{display:none!important}
+  #joinCard:not(.lobby-not-open) #btnOpenLobby{display:none!important}
+  .lobbynotopen{display:none;margin-top:12px;padding:11px 13px;border-radius:12px;border:1px dashed var(--line);background:var(--panel2);font-weight:700;font-size:.88rem;line-height:1.55;color:var(--muted)}
+  .lobbynotopen b{color:var(--ink)}
+  #joinCard.lobby-not-open .lobbynotopen{display:block}
+  .guest-only{display:none}.is-guest .guest-only{display:block}.is-guest .host-only{display:none!important}
+  .is-host .host-note{display:block}.host-note{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <h1>Avalanche <span class="red">Pac Run</span></h1>
+      <p>Thirty icon runners — Avalanche A-marks and T-marks in every colour of the rainbow. One maze full of AVAX coins. And green &amp; red bulls charging after everyone. Survive all 3 levels, grab the most coins, and don't get caught.</p>
+      <div class="badges">
+        <span class="badge redb">▲ Avalanche Fuji · Chain 43113</span>
+        <span class="badge" id="netBadge"><span class="dot"></span> Connecting…</span>
+        <span class="badge">3 levels · 2 minutes each</span>
+        <span class="badge">Final level: 5 runners</span>
+      </div>
+    </div>
+    <div class="herocta">
+      <button class="btn dark" id="btnHow">How to play</button>
+      <button class="btn primary" id="btnHeroStart">▶ Start game</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ GAME ============ -->
+    <section class="card gamecard" aria-label="Game arena">
+      <div class="hud">
+        <div class="cell"><div class="k">Level</div><div class="v" id="hudLevel">1 / 3</div></div>
+        <div class="cell"><div class="k">Time left</div><div class="v red" id="hudTime">2:00</div></div>
+        <div class="cell"><div class="k" id="hudCoinsK">Top coins</div><div class="v" id="hudCoins">0 🪙</div></div>
+        <div class="cell"><div class="k">Still alive</div><div class="v" id="hudAlive">0 / 30</div></div>
+      </div>
+      <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+
+      <div class="arenawrap">
+        <canvas id="game" width="760" height="600"></canvas>
+        <div class="overlay show" id="overlay">
+          <div class="box">
+            <div class="big" id="ovIcons" aria-hidden="true"></div>
+            <h3 id="ovTitle">Ready to run?</h3>
+            <p id="ovText">The lobby is closed — the QR code and room code are hidden and the join timer hasn't started. Click <b style="color:#fff">Open lobby</b> when you're ready: the QR code appears and players get 2 minutes to join before the lobby locks at 0:00. Eat coins, dodge the charging bulls, and finish each 2-minute level in the advancing places.</p>
+            <button class="btn primary" id="btnOvMain" style="margin-top:14px">🔓 Open lobby</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="padwrap" id="padWrap">
+        <div class="padlabel" id="padLabel">Your controls — the pad goes live when you join</div>
+        <div class="dpad" aria-label="Touch controls">
+          <span class="blank"></span><button data-dir="up" aria-label="Up">▲</button><span class="blank"></span>
+          <button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button>
+          <span class="blank"></span><span class="blank"></span><span class="blank"></span>
+        </div>
+        <div class="padnote">Your steering pad — right under the maze, in the same place in portrait and landscape. You can also swipe on the maze.</div>
+      </div>
+
+      <div class="controls host-only">
+        <button class="btn primary" id="btnStart">▶ Start game</button>
+        <button class="btn" id="btnPause">⏸ Pause</button>
+        <button class="btn" id="btnReset">↺ New lobby</button>
+        <span class="spacer"></span>
+        <span class="keys">Speed</span>
+        <span class="seg" id="speedSeg">
+          <button data-sp="1" class="on">1×</button><button data-sp="4">4×</button><button data-sp="10">10×</button>
+        </span>
+      </div>
+      <div class="controls guest-only">
+        <span class="keys" id="guestControlHint">Join the room, then steer with the big control pad right under the maze — same place in portrait and landscape. The host starts the game.</span>
+      </div>
+      <div class="candlecfg host-only">
+        <div class="lab">🐂 Green &amp; red bulls hunting<small>Publisher setting — every game starts with at least 5 bulls, a mix of green and red. Raise it here for a harder hunt; Level 2 adds +1 and Level 3 adds +2. Mid-game changes bite immediately — extra bulls charge into the maze the moment you tap +.</small></div>
+        <span style="flex:1"></span>
+        <span class="stepper" role="group" aria-label="Number of bulls at the start">
+          <button id="candleMinus" aria-label="Fewer bulls">−</button>
+          <span class="val" id="candleCountVal">5</span>
+          <button id="candlePlus" aria-label="More bulls">+</button>
+        </span>
+        <span class="keys" id="candleSummary">Level 1: 5 · Level 2: 6 · Level 3: 7</span>
+      </div>
+      <p class="keys host-only" style="margin:10px 0 0">You're the host — you don't play. Your job is the lobby: open it, watch the phones join, set the bulls, and start the levels. The runners are the phones (plus any CPU fill). Speed 4× / 10× fast-forwards the 2-minute clock when you just want to test the levels.</p>
+      <p class="keys guest-only" style="margin:10px 0 0">Steer with the big pad directly under the maze — portrait or landscape, always in the same place — or swipe on the maze. Your moves go straight to the host, who runs the maze for everyone.</p>
+
+    </section>
+
+    <!-- ============ SIDE ============ -->
+    <div class="side">
+      <section class="card lobby-not-open" id="joinCard" aria-label="Join the game">
+        <h2 id="joinTitle">Join this room</h2>
+        <div class="netstatus" id="netStatus" role="status" aria-live="polite"><span class="pill wait">Connecting</span> Setting up the room link…</div>
+        <div class="joinwindow" id="joinWindow">
+          <div class="jw-top"><span class="jw-lab">⏱ Join window</span><span class="jw-time mono" id="joinTime">2:00</span></div>
+          <div class="jw-bar"><i id="joinFill" style="width:100%"></i></div>
+          <div class="jw-note" id="joinNote">The lobby is closed and the join timer hasn't started — the QR code and room code stay hidden until you click Open lobby below. Opening the lobby starts the 2:00 countdown.</div>
+        </div>
+        <div class="roomclosed" id="roomClosedNote">🔒 <b>Room closed.</b> The join window ended — the QR code is gone and this room takes no new players. Anyone holding the code who didn't join in time is locked out of this game.</div>
+        <button class="btn primary full host-only" id="btnOpenLobby" type="button">🔓 Open lobby — show QR code &amp; start the 2:00 join timer</button>
+        <div class="lobbynotopen" id="lobbyNotOpenNote">🔒 <b>Lobby not open yet.</b> The QR code and room code are hidden and the join timer hasn't started. Click <b>Open lobby</b> above when you're ready for players to join.</div>
+        <div class="qrbox" style="margin-top:12px">
+          <div id="qr" aria-label="QR code to join the room"></div>
+          <div>
+            <div style="font-size:.75rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Room code</div>
+            <div class="roomcode" id="roomCode">AVAL-0000</div>
+            <div style="color:var(--muted);font-weight:700;font-size:.85rem;margin-top:4px">Fuji Testnet · Chain 43113</div>
+          </div>
+        </div>
+        <div class="joinlink host-only">Players go straight to — no Netlify login, no sign-up, no app:<br><span class="mono" id="joinLinkText">…</span></div>
+        <div class="qrwarn host-only" id="qrWarn" hidden>⚠️ <b>This page was opened from an address that asks for a Netlify login</b> (a Netlify dashboard / app.netlify.com address), so the QR code above would send players to that login page too. Fix it below: paste your public site address and the QR is rebuilt to point straight at the game.</div>
+        <div class="host-only" id="fixQrBlock" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+          <div style="font-weight:800;font-size:.92rem">Players hitting a Netlify login page? Fix the QR link</div>
+          <p style="color:var(--muted);font-weight:600;font-size:.85rem;margin:6px 0 0;line-height:1.5">Netlify gives you two different addresses. The <b>dashboard</b> address (app.netlify.com) is private — it asks everyone to log in. The <b>public site</b> address (ends in <b>.netlify.app</b>) is open to anyone. Players must always get the public one:</p>
+          <ol class="fixsteps">
+            <li>In Netlify, open <b>Sites → your game</b> and copy the address shown at the top of the site overview — it looks like <span class="mono">your-game.netlify.app</span>. Paste it below and tap <b>Fix QR code</b>.</li>
+            <li>From then on, open the game from that public <b>.netlify.app</b> address yourself too — not from the Netlify dashboard or a deploy preview — so the QR is built from the public address automatically.</li>
+            <li>Turn off any login wall on the site itself: in Netlify go to <b>Site configuration → Access &amp; security → Visitor access / Site protection</b> and set it to <b>Public</b> (no password, no “require login”), then save.</li>
+            <li>Check it: open the “Players go straight to” link above in a private / incognito window, or on a phone that has never logged into Netlify. It should land directly on the game.</li>
+          </ol>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input type="text" id="publicUrlInput" placeholder="https://your-game.netlify.app" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-weight:700" />
+            <button class="btn" id="btnUsePublicUrl" type="button">Fix QR code</button>
+          </div>
+        </div>
+        <div class="host-only" id="hostJoinSteps">
+          <ol class="joinsteps">
+            <li>Friends point a phone camera at the QR code — the game opens on their phone and immediately connects to this host. No app to install, no Netlify account, no sign-in — the public link goes straight to the game.</li>
+            <li>On their phone they pick a name and get a fun random-coloured icon, then tap <b>Join room</b>. A phone counts as joined only when its own screen says <b>“You're in”</b> and it appears here as a real runner — the host confirms every join with the full game state.</li>
+            <li><b>Keep this tab open — you are the host.</b> Your browser runs the game for everyone. A phone that loses its connection is removed immediately, with no held seat. Start when ready; empty seats can be filled with CPU runners.</li>
+          </ol>
+        </div>
+        <div class="guest-only">
+          <ol class="joinsteps">
+            <li>You opened room <b class="mono" id="guestRoomEcho">—</b> from the QR code. This page connects to the host as soon as it opens.</li>
+            <li>Pick your name below — your A-mark or T-mark icon gets fun random colours — then tap <b>Join room</b>. You're only in when this phone says <b>“You're in”</b>.</li>
+            <li>Keep this phone online and on the page. If its connection drops, you're removed immediately — no seat is held and it won't rejoin by itself. Steer with the big on-screen pad directly under the maze — portrait or landscape — or swipe on the maze.</li>
+          </ol>
+        </div>
+        <div class="field guest-only">
+          <label for="nameInput">Your runner name</label>
+          <input type="text" id="nameInput" maxlength="16" value="You" />
+        </div>
+        <div class="field guest-only">
+          <label>Your player icon — tap to pick, or roll a random one</label>
+          <div class="swatches" id="swatches"></div>
+          <button class="btn small full" id="btnRandomIcon" style="margin-top:10px">🎲 Randomise my icon &amp; colours</button>
+        </div>
+        <button class="btn primary full guest-only" id="btnJoinRoom" style="margin-top:12px">Join room</button>
+        <div class="lobbyline"><h3>Lobby</h3><span class="mono" style="font-weight:700" id="lobbyCount">0 / 30 joined</span></div>
+        <div class="lobbybar"><i id="lobbyFill" style="width:3%"></i></div>
+        <button class="btn full host-only" id="btnFill">＋ Fill the rest with CPU runners</button>
+        <p class="host-note" style="color:var(--muted);font-weight:600;font-size:.85rem;line-height:1.5;margin:10px 0 0">Hosting is peer-to-peer: phones connect directly to this browser via a free public relay that only introduces you. If you close this tab, the room ends for everyone.</p>
+      </section>
+
+      <section class="card" aria-label="Leaderboard">
+        <div class="lbhead"><h2>Leaderboard</h2><span id="lbSub">Lobby — waiting to start</span></div>
+        <ul class="lb" id="leaderboard"></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ LEVELS ============ -->
+  <div class="grid3">
+    <section class="card lvl">
+      <span class="tag">LEVEL 1 · 2:00</span>
+      <h3>The Lobby Rush — 30 runners</h3>
+      <p>Everyone starts together in the full maze. The green and red bulls are released and start charging at the nearest icons.</p>
+      <ul><li><b>30</b> icon runners</li><li><b id="lvl1Candles">5</b> green &amp; red bulls</li><li>Top <b>15</b> coin-holders who are still alive advance</li></ul>
+    </section>
+    <section class="card lvl">
+      <span class="tag">LEVEL 2 · 2:00</span>
+      <h3>Bull Alley — 15 runners</h3>
+      <p>The field halves and the bulls get faster and meaner. Coins carry over, so a big Level 1 haul still matters.</p>
+      <ul><li><b>15</b> icon runners</li><li><b id="lvl2Candles">6</b> faster bulls</li><li>Top <b>5</b> advance to the final</li></ul>
+    </section>
+    <section class="card lvl">
+      <span class="tag">LEVEL 3 · 2:00</span>
+      <h3>The Final Five — 5 runners</h3>
+      <p>Five icons, a whole herd of bulls, one maze. Nowhere to hide — just you, the coins, and the hunt.</p>
+      <ul><li><b>5</b> icon runners</li><li><b id="lvl3Candles">7</b> fastest bulls</li><li>Winner: <b>alive at the end with the most coins</b></li></ul>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card howto" id="howto">
+      <h2>How to play</h2>
+      <ol>
+        <li><b>Join:</b> the host opens this page, keeps that tab open, and clicks <b>Open lobby</b> — only then do the QR code and room code appear and the 2-minute join timer start; nothing counts down before that click. Everyone else scans the QR code with a phone, picks a name, gets a random-coloured icon, and taps Join room — up to 30 phone players, with any empty seats fillable by CPU runners. The host only hosts: this screen runs the game and never fields a runner of its own. The lobby has a <b>2-minute join window</b>: when it hits 0:00 — or the moment the host presses Start — the room locks, the QR code disappears, and anyone who hasn't joined is locked out until the host opens a new lobby.</li>
+        <li><b>Stay connected:</b> once you join, your phone must stay connected to the host. If it loses internet or its live connection drops, you are removed from the lobby or game immediately — no seat is held and the phone does not rejoin automatically. If the lobby is still open, you can tap Join again as a new player; once the lobby has locked or the game has started, you wait for the next lobby.</li>
+        <li><b>Run:</b> steer your player icon — an Avalanche A-mark or a T-mark, each in its own random colours — with the arrow keys, WASD, or the touch pad. On a phone the big control pad sits directly under the maze in portrait and landscape alike, so your steering is always right where you expect it.</li>
+        <li><b>Eat coins:</b> gold coins are worth 1, big snow coins are worth 5. Everyone eats from the same maze — grab them before rival icons do.</li>
+        <li><b>Dodge the bulls:</b> green and red bulls charge at the nearest runner. Every runner has <b>2 hearts</b>, shown under their icon. A bull touch costs one heart and 5 coins, knocks you back away from the bull, and leaves you flashing invulnerable for 2 seconds so one overlap can't hit you twice. Lose both hearts and you're out of the level.</li>
+        <li><b>Advance:</b> when the 2-minute clock ends, the alive runners with the most coins go through — 30 → 15 → 5.</li>
+        <li><b>Win:</b> finish Level 3 alive with the highest coin total of the final five.</li>
+      </ol>
+    </section>
+    <section class="card" aria-label="Record the winner on Avalanche Fuji">
+      <h2>Record the winner on Avalanche Fuji</h2>
+      <p style="color:var(--muted);font-weight:600;line-height:1.55;margin:8px 0 0;font-size:.93rem">When a run finishes, the host can write the winner — name, coin total, size of the final field, and room code — into a small contract on the Fuji testnet, so the result lives on-chain where anyone can check it on Snowtrace. Deploy the contract once, paste its address below, and every future winner is one wallet confirmation away.</p>
+      <div class="fuji">
+        <div><div class="k">Network</div><div class="v">Avalanche Fuji</div></div>
+        <div><div class="k">Chain ID</div><div class="v">43113</div></div>
+        <div><div class="k">Currency</div><div class="v">Test AVAX</div></div>
+        <div><div class="k">RPC</div><div class="v">api.avax-test.network</div></div>
+      </div>
+
+      <h3 style="margin-top:20px">1 · The contract — AvalanchePacRun.sol</h3>
+      <pre class="contract-code"><code id="contractCode">Loading contract…</code></pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn small" id="btnCopyContract">⧉ Copy contract</button>
+        <button class="btn small" id="btnDownloadContract">⬇ Download .sol file</button>
+      </div>
+
+      <h3 style="margin-top:20px">2 · Deploy it on Fuji with Remix</h3>
+      <ol class="steps">
+        <li>Open <a href="https://remix.ethereum.org" target="_blank" rel="noopener">Remix</a>, create a new file named <b>AvalanchePacRun.sol</b>, and paste in the contract above (or upload the downloaded .sol file).</li>
+        <li>Compile it with Solidity <b>0.8.20</b> or newer.</li>
+        <li>Connect Core or MetaMask and switch it to <b>Avalanche Fuji</b> — chain ID <b>43113</b>, RPC <b>https://api.avax-test.network/ext/bc/C/rpc</b>. Need test AVAX for gas? <a href="https://core.app/tools/testnet-faucet/?token=C" target="_blank" rel="noopener">Get free Fuji AVAX from the faucet ↗</a></li>
+        <li>In Remix's Deploy &amp; Run panel, set the environment to <b>Injected Provider</b>, deploy <b>AvalanchePacRun</b>, and confirm the transaction in your wallet.</li>
+        <li>Copy the deployed contract address from Remix and paste it below. Only the wallet that deployed the contract (its owner) can record results — a transaction from any other wallet will revert.</li>
+      </ol>
+
+      <h3 style="margin-top:20px">3 · Record a finished game's winner</h3>
+      <p class="last-result" id="lastResult">No finished game yet — play all 3 levels and the winner will appear here, ready to record.</p>
+      <div class="field">
+        <label for="contractAddress">Deployed contract address (Fuji)</label>
+        <input type="text" class="addr" id="contractAddress" placeholder="0x…" spellcheck="false" autocomplete="off" />
+      </div>
+      <button class="btn primary full" id="btnRecord">🏆 Record winner on Fuji</button>
+      <div class="recmsg" id="recordMsg" role="status" aria-live="polite" hidden></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <a class="btn small" href="https://testnet.snowtrace.io" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Snowtrace testnet explorer ↗</a>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">Avalanche Pac Run — a testnet party game. Colourful A-mark &amp; T-mark runners, 🐂 green &amp; red bull hunters, 🪙 coins, one winner.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- The third-party libraries (PeerJS, QR code, ethers) are loaded by the
+     game script itself, from several CDNs in turn — see loadLib() below.
+     Loading them from a single CDN was the main cause of "Solo mode":
+     one slow or blocked download and multiplayer was gone for the whole
+     session, with no retry. -->
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const rand = (a,b)=>a+Math.random()*(b-a);
+const irand = (a,b)=>Math.floor(rand(a,b+1));
+function toast(msg,ms){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"), ms||2600); }
+/* ================= library loading (multi-CDN) =================
+   Each library is tried on several public CDNs in turn, each attempt
+   bounded at 9 s. A single dead CDN no longer kills multiplayer (the
+   old single-CDN load was the top cause of Solo mode). whenLib(name,cb)
+   fires cb(true) once the global exists, cb(false) only after every
+   source has failed. Nothing blocks the page's own script meanwhile. */
+const LIB_SOURCES = {
+  Peer:   ["https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+           "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
+           "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"],
+  qrcode: ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
+           "https://unpkg.com/qrcode-generator@1.4.4/qrcode.min.js",
+           "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"],
+  ethers: ["https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js",
+           "https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js",
+           "https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"]
+};
+const libState = { Peer:null, qrcode:null, ethers:null };
+const libWaiters = { Peer:[], qrcode:[], ethers:[] };
+function whenLib(name, cb){
+  if(libState[name] !== null){ cb(libState[name]); return; }
+  libWaiters[name].push(cb);
+}
+function loadLib(name){
+  const urls = LIB_SOURCES[name]; let i = 0;
+  const finish = ok=>{
+    if(libState[name] !== null) return;
+    libState[name] = ok;
+    libWaiters[name].splice(0).forEach(cb=>{ try{ cb(ok); }catch(_){} });
+  };
+  const next = ()=>{
+    if(libState[name] !== null) return;
+    if(i >= urls.length){ finish(false); return; }
+    const s = document.createElement("script");
+    s.src = urls[i++]; s.async = true;
+    let dead = false;
+    const to = setTimeout(()=>{ if(dead) return; dead = true; try{ s.remove(); }catch(_){} next(); }, 9000);
+    s.onload = ()=>{ if(dead) return; dead = true; clearTimeout(to); if(typeof window[name] !== "undefined") finish(true); else next(); };
+    s.onerror = ()=>{ if(dead) return; dead = true; clearTimeout(to); next(); };
+    document.head.appendChild(s);
+  };
+  next();
+}
+loadLib("Peer"); loadLib("qrcode");
+// Phones never load the Fuji/ethers library: it is only needed by the
+// host's Record button, and making 29 phones download it on scan-in
+// wasted exactly the bandwidth and start-up time joining needs.
+
+/* ================= room + QR ================= */
+const urlParams = new URLSearchParams(window.location.search);
+const scannedRoom = urlParams.get("room");
+const joinFlag = urlParams.get("join") === "1";
+let roomCode = (scannedRoom && /^AVAL-\d{4}$/.test(scannedRoom)) ? scannedRoom : "AVAL-" + irand(1000,9999);
+$("roomCode").textContent = roomCode;
+const IS_GUEST = !!(joinFlag && scannedRoom && scannedRoom === roomCode);
+let IS_HOST = !IS_GUEST;
+document.body.classList.add(IS_GUEST ? "is-guest" : "is-host");
+if(IS_GUEST){
+  $("joinTitle").textContent = "You\u2019re joining as a player";
+  const echo = $("guestRoomEcho"); if(echo) echo.textContent = roomCode;
+  const note = document.createElement("div");
+  note.style.cssText = "margin-top:8px;font-weight:800;font-size:.85rem;color:var(--green)";
+  note.textContent = "\u2713 You scanned in \u2014 room " + roomCode + ". Pick your name and colour, then tap Join room.";
+  $("roomCode").parentElement.appendChild(note);
+  $("nameInput").value = "";
+  $("nameInput").placeholder = "e.g. FujiFox";
+}
+/* The QR encodes the game's PUBLIC address with the room code attached
+   (?room=XXXX&join=1), so scanning it opens the game directly in the
+   phone's browser — no Netlify login, no sign-up, no code to type.
+   Root cause of the "players hit a Netlify login page" bug: the QR used
+   to encode whatever address the host happened to open the game from.
+   Opened from the Netlify dashboard (app.netlify.com) or a protected
+   preview, that address demands a Netlify login — and every player who
+   scanned the QR was sent to the login page instead of the game.
+   Now the target is validated: dashboard/login-gated addresses trigger
+   a warning in the Join panel, and the host can paste the public
+   *.netlify.app site address there to rebuild the QR from it. */
+let publicBase = null; // host-supplied public site address (this session only)
+function pageBase(){ return window.location.href.split(/[?#]/)[0]; }
+function isLoginGated(u){
+  try{
+    const a = new URL(u);
+    const h = a.hostname.toLowerCase();
+    if(a.protocol === "file:") return true;
+    if(h === "app.netlify.com" || h.endsWith(".app.netlify.com")) return true;
+    if(h.endsWith("netlify.com")) return true; // dashboard domain — public sites are *.netlify.app
+    if(a.pathname.toLowerCase().indexOf("/login") !== -1) return true;
+    return false;
+  }catch(_){ return true; }
+}
+function qrJoinUrl(){
+  const base = publicBase || pageBase();
+  return base + (base.indexOf("?") === -1 ? "?" : "&") + "room=" + roomCode + "&join=1";
+}
+function renderQR(){
+  const el = $("qr");
+  const linkEl = $("joinLinkText"); if(linkEl) linkEl.textContent = qrJoinUrl();
+  const warn = $("qrWarn"); if(warn) warn.hidden = !isLoginGated(publicBase || pageBase());
+  const fallback = '<div style="line-height:1.45;font-weight:700;font-size:.8rem;color:#14171c;max-width:132px;padding:4px">Open this page\'s public address on your phone to join room <span class="mono">' + roomCode + '</span></div>';
+  whenLib("qrcode", ok=>{
+    if(!ok){ el.innerHTML = fallback; return; }
+    try{
+      const qr = qrcode(0, "M"); // type 0 = size chosen automatically for the payload
+      qr.addData(qrJoinUrl()); // read fresh inside the callback so a later "Fix QR code" wins
+      qr.make();
+      el.innerHTML = qr.createSvgTag({cellSize: 4, margin: 8, scalable: true});
+    }catch(e){
+      el.innerHTML = fallback;
+    }
+  });
+}
+renderQR();
+(function wirePublicUrl(){
+  const btn = $("btnUsePublicUrl"), inp = $("publicUrlInput");
+  if(!btn || !inp) return;
+  const go = ()=>{
+    let v = (inp.value || "").trim();
+    if(!v){ toast("Paste your public site address first — the one ending in .netlify.app."); inp.focus(); return; }
+    if(!/^https?:\/\//i.test(v)) v = "https://" + v;
+    v = v.split(/[?#]/)[0];
+    if(isLoginGated(v)){ toast("That's a Netlify dashboard address — it asks for a login. Paste the public address ending in .netlify.app instead."); inp.focus(); return; }
+    publicBase = v;
+    renderQR();
+    toast("QR code fixed — it now points straight to " + v + " — no login for players.");
+  };
+  btn.onclick = go;
+  inp.addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); go(); } });
+})();
+
+/* If the relay keeps refusing this room code (unavailable-id), the
+   code is almost certainly held by ANOTHER live game, not by a
+   just-closed tab of this host — 9,000 possible codes collide more
+   often than you'd think once several games run at once. Retrying
+   the same code forever would strand this host with a room that can
+   never open, so after a few refusals the room gets a fresh code:
+   the displayed code and the QR code are rebuilt from it, and the
+   retry that follows registers the new code instead. Nobody can
+   have joined yet (the link never came up), so nothing is lost. */
+function regenerateRoomCode(){
+  let c = roomCode;
+  while(c === roomCode) c = "AVAL-" + irand(1000,9999);
+  roomCode = c;
+  const el = $("roomCode"); if(el) el.textContent = c;
+  renderQR();
+  toast("That room code was already taken by another game — your room is now " + c + ".");
+}
+
+/* ================= maze ================= */
+const COLS=19, ROWS=15, TILE=40;
+const MAZE = [
+"###################",
+"#........#........#",
+"#.##.###.#.###.##.#",
+"#.................#",
+"#.##.#.#####.#.##.#",
+"#....#.......#....#",
+"####.###.#.###.####",
+".......#...#.......",
+"####.###.#.###.####",
+"#....#.......#....#",
+"#.##.#.#####.#.##.#",
+"#.................#",
+"#.##.###.#.###.##.#",
+"#........#........#",
+"###################"
+].map(r=>r.padEnd(COLS,"#").slice(0,COLS));
+const isWall=(cx,cy)=>{ if(cy<0||cy>=ROWS) return true; if(cx<0||cx>=COLS) return !(cy===7); return MAZE[cy][cx]==="#"; };
+function bfsPath(sx,sy,tx,ty){
+  if(sx===tx&&sy===ty) return [];
+  const key=(x,y)=>y*COLS+x, prev=new Map(), q=[[sx,sy]]; let qh=0; prev.set(key(sx,sy),null);
+  while(qh<q.length){
+    const [x,y]=q[qh++]; // index-pointer queue: Array.shift() is O(n) and stalls the frame
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      let nx=x+dx, ny=y+dy;
+      if(nx<0) nx=COLS-1; if(nx>=COLS) nx=0;
+      if(isWall(nx,ny)||prev.has(key(nx,ny))) continue;
+      prev.set(key(nx,ny),[x,y]);
+      if(nx===tx&&ny===ty){
+        const path=[]; let cur=[nx,ny];
+        while(cur){ path.unshift(cur); cur=prev.get(key(cur[0],cur[1])); }
+        return path.slice(1);
+      }
+      q.push([nx,ny]);
+    }
+  }
+  return [];
+}
+
+/* ================= players ================= */
+/* Player icons are the two marks the publisher supplied, rebuilt as
+   tintable vector paths (viewBox 0 0 100 100) so every runner can wear
+   its own random colours:
+   icon 0 — the Avalanche "A" mark (slanted bar + small triangle)
+   icon 1 — the "t" mark (t body + hooked cap)
+   Each icon has two paths: [main, accent]. */
+const ICON_PATHS=[
+  ["M37 6 L61 6 L41 94 L17 94 Z","M73 47 L97 94 L49 94 Z"],
+  ["M40 24 L64 24 L64 40 L80 40 L80 58 L64 58 L64 77 Q64 89 76 89 L89 89 L89 101 L61 101 Q40 101 40 81 L40 58 L22 58 L22 40 L40 40 Z","M60 2 L92 2 L92 34 L74 34 L74 16 L60 16 Z"]
+];
+const ICON_PATH2D = ICON_PATHS.map(pair=>pair.map(d=>{ try{ return new Path2D(d); }catch(_){ return null; } }));
+function randomFunColor(){ return "hsl(" + irand(0,359) + " 88% 56%)"; }
+function randomAccentFor(main){
+  // a contrasting, equally loud second colour for the icon's accent path
+  let c = randomFunColor();
+  if(c === main) c = randomFunColor();
+  return c;
+}
+function randomIconLook(){ const color = randomFunColor(); return { color:color, accent:randomAccentFor(color), icon: irand(0,1) }; }
+const COLORS=["#E84142","#FF7A1A","#FFC400","#22C55E","#06B6D4","#3B82F6","#EC4899","#A3E635","#F472B6","#FACC15","#2DD4BF","#FB7185"];
+const NAMES=["FujiFox","SubnetSue","AvalancheAl","SnowtraceSam","CChainChidi","PangolinPaz","TraderJoeJr","BenqiBisi","SnowballSef","GlacierGus","BlizzardBola","PowPowAda","NodeNgozi","StakeTunde","ValidatorVera","WarpWale","TeleporterTara","EvergreenEmeka","SummitSola","DriftDami","PeakPele","FrostFunmi","IcicleIfe","TundraTope","SummitSade","RidgeRemi","CryptoKamsi","MintMuna","HodlHassan"];
+let _myLook = randomIconLook();
+let myColor = _myLook.color, myAccent = _myLook.accent, myIcon = _myLook.icon;
+function attrEsc(v){ return String(v==null?"":v).replace(/["<>&]/g, ""); }
+function iconSVG(color, accent, icon, size){
+  const pair = ICON_PATHS[icon===1?1:0];
+  const s = size||20;
+  return '<svg class="tri" width="'+s+'" height="'+s+'" viewBox="0 0 100 100" aria-hidden="true"><path d="'+pair[0]+'" fill="'+attrEsc(color)+'"/><path d="'+pair[1]+'" fill="'+attrEsc(accent||"#ffffff")+'"/></svg>';
+}
+function bullSVG(color, size){
+  // Mini side-on charging bull silhouette (head down left, horns up,
+  // tail curled up right) — used where a bull mark is needed in HTML.
+  const s = size||40;
+  return '<svg width="'+s+'" height="'+Math.round(s*0.72)+'" viewBox="0 0 100 72" aria-hidden="true">'
+    + '<path d="M86 22 Q94 10 90 4 Q98 12 95 24 Q98 40 90 50 L88 64 L77 64 L75 52 L60 54 L58 64 L47 64 L45 52 L33 50 L29 62 L18 62 L23 45 Q12 38 15 27 Q17 17 28 15 L36 8 Q50 2 66 6 Q80 9 86 22 Z" fill="'+attrEsc(color)+'"/>'
+    + '<path d="M27 14 Q19 4 27 2" stroke="#FFF3D6" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="24" cy="30" r="3" fill="#ffffff"/><circle cx="23" cy="30" r="1.6" fill="#14171C"/></svg>';
+}
+let myId = "host";
+let peer = null, hostConn = null, guestJoined = false, guestSpectator = false;
+let guestKicked = false, guestTransportReady = false, guestJoining = false, hasJoinedOnce = false;
+let remoteConns = new Map();
+let netMode = IS_GUEST ? "guest-connecting" : "host-starting";
+let prevMyHearts = 2, prevMyAlive = true, prevGuestState = "lobby";
+let snapAcc = 0;
+function peerIdForRoom(code){ return "avalanche-candle-run-" + code; }
+function setNetStatus(pillClass, pillText, html){
+  const el = $("netStatus"); if(!el) return;
+  el.innerHTML = '<span class="pill ' + pillClass + '">' + pillText + '</span> ' + html;
+  const b = $("netBadge");
+  if(b) b.innerHTML = '<span class="dot"></span> ' + ((!IS_GUEST && !lobbyOpen && !lobbyLocked) ? "Lobby not open yet" : pillClass==="host" ? "Hosting room " + roomCode + " \u00b7 live" : pillClass==="guest" ? "Player in room " + roomCode : pillClass==="solo" ? "Solo mode \u00b7 CPU runners only" : pillClass==="err" ? "Connection problem" : "Room " + roomCode);
+}
+const sw=$("swatches");
+function sendProfile(){
+  if(IS_GUEST && hostConn && hostConn.open && guestJoined){ try{ hostConn.send({type:"profile", name:(($("nameInput").value||"").trim()||"Player"), color:myColor, accent:myAccent, icon:myIcon}); }catch(_){} }
+}
+function applyMyLook(){
+  // Guests only: the host has no runner and no icon of its own — the
+  // name/icon pickers are hidden on the host screen entirely.
+  sendProfile();
+}
+COLORS.forEach((c,i)=>{
+  const accent=COLORS[(i+5)%COLORS.length], icon=i%2;
+  const b=document.createElement("button"); b.className="swatch"; b.setAttribute("aria-label","Icon "+(icon?"T-mark":"A-mark")+" in colour "+c);
+  b.innerHTML=iconSVG(c, accent, icon, 26);
+  b.onclick=()=>{ myColor=c; myAccent=accent; myIcon=icon; document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("on")); b.classList.add("on"); applyMyLook(); };
+  sw.appendChild(b);
+});
+(function initMySwatch(){
+  // mark the swatch closest to the host's random starting look, if any
+  const ov=$("ovIcons"); if(ov) ov.innerHTML = iconSVG("#E84142","#ffffff",0,46) + iconSVG("#22C55E","#E84142",1,46) + '<span style="display:inline-block;vertical-align:middle;margin-left:8px">' + bullSVG("#22C55E",52) + bullSVG("#E84142",52) + '</span>';
+  const rb=$("btnRandomIcon");
+  if(rb) rb.onclick=()=>{ const look=randomIconLook(); myColor=look.color; myAccent=look.accent; myIcon=look.icon; document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("on")); applyMyLook(); toast("🎲 New random icon — look at the leaderboard to see your colours!"); };
+})();
+
+let runners=[]; // {name,color,coins,alive,you,bot,x,y,dir,want,speed,think}
+/* The host is NOT a player. There is no host runner, no host icon,
+   no host hearts: this screen only hosts — it opens the lobby, runs
+   the maze, and starts the levels. Every runner in the list is a
+   phone player or a CPU fill. makeRunners therefore builds bots
+   only, and the lobby starts empty (0 / 30) until phones join. */
+function makeRunners(n){
+  runners=[];
+  fillWithBots(n);
+}
+const human=()=> runners.find(r=>r.id===myId) || runners[0];
+function fillWithBots(target){
+  while(runners.length < target){
+    const i = runners.length;
+    const nm = NAMES[(i-1)%NAMES.length] + (i>NAMES.length ? " "+i : "");
+    const blk=randomIconLook();
+    const bot = {id:"bot-"+i+"-"+Math.floor(Math.random()*1e9), name:nm, color:blk.color, accent:blk.accent, icon:blk.icon, coins:0, alive:true, you:false, bot:true, isRemote:false,
+      x:irand(1,COLS-2), y:irand(1,ROWS-2), dir:{x:0,y:0}, want:{x:1,y:0}, speed:rand(3.0,3.7), think:rand(0,.5), skill:rand(.5,1), inv:0, hearts:2};
+    let g=0; while(isWall(Math.floor(bot.x),Math.floor(bot.y)) && g++<40){ bot.x=irand(1,COLS-2); bot.y=irand(1,ROWS-2); }
+    bot.x+=.5; bot.y+=.5;
+    runners.push(bot);
+  }
+}
+
+/* ================= game state ================= */
+const LEVELS=[
+  {n:1, name:"The Lobby Rush", start:30, candleSpeed:2.5, advance:15},
+  {n:2, name:"Bull Alley", start:15, candleSpeed:3.0, advance:5},
+  {n:3, name:"The Final Five", start:5, candleSpeed:3.5, advance:1}
+];
+/* Publisher candle setting: every game starts with at least 5 candles.
+   The host/publisher can raise the starting count (5–13) with the stepper
+   in the game controls; Level 2 adds +1 and Level 3 adds +2 on top. */
+let baseCandleCount = 5;
+function candleCountForLevel(idx){ return Math.min(15, baseCandleCount + idx); }
+/* The hunters are charging bulls (head down, horns up, tail curled —
+   like the publisher's bull picture, but fun cartoon bulls). Their
+   bodies are ONLY green or red: greens and reds alternate so every
+   pack is a mix of both. Darker shades are just the same green/red
+   darkened for legs, tail and ears. */
+const BULL_GREENS=[{body:"#22C55E",dark:"#15803D"},{body:"#16A34A",dark:"#14532D"},{body:"#2FBF71",dark:"#166534"}];
+const BULL_REDS=[{body:"#E84142",dark:"#991B1B"},{body:"#EF4444",dark:"#B91C1C"},{body:"#D92B2B",dark:"#7F1D1D"}];
+function bullLook(i){
+  const pool = (i%2===0) ? BULL_GREENS : BULL_REDS;
+  return pool[irand(0,pool.length-1)];
+}
+function bullDarkFor(body){
+  for(const p of BULL_GREENS.concat(BULL_REDS)) if(p.body===body) return p.dark;
+  return "#7F1D1D";
+}
+let state="lobby"; // lobby | playing | paused | levelEnd | over
+let levelIdx=0, timeLeft=120, speedMul=1, coins=[], candles=[], particles=[], shake=0, elapsed=0;
+let lobbyFilled=false;
+/* The 2-minute join window: it does NOT run on page load. The lobby
+   starts closed (lobbyOpen=false) — QR code and room code hidden,
+   timer frozen at 2:00 — until the host clicks Open lobby. Only then
+   does the countdown start. At 0:00 — or the moment the host presses
+   Start — the lobby locks: the QR code is taken away, the host
+   rejects every new join, and anyone holding the code who didn't get
+   in is locked out. Locking never starts the game by itself; the
+   host presses Start when ready. "New lobby" goes back to a closed
+   lobby that must be opened again. */
+let joinLeft=120, lobbyLocked=false, lobbyOpen=false, openLobbyRequested=false;
+let lastWinner=null, finalFieldSize=5;
+
+/* Coin spatial index: eating checks only look at the 3×3 tiles around a
+   runner instead of scanning every coin for every runner each frame. */
+let coinGrid=[], coinAlive=0, coinsFullNeeded=true;
+function coinCellPush(cn){
+  const cx=Math.max(0,Math.min(COLS-1,Math.floor(cn.x))), cy=Math.max(0,Math.min(ROWS-1,Math.floor(cn.y)));
+  (coinGrid[cy*COLS+cx] || (coinGrid[cy*COLS+cx]=[])).push(cn);
+}
+function buildCoinGrid(){
+  coinGrid = Array.from({length:COLS*ROWS},()=>[]);
+  coins.forEach(coinCellPush);
+  coinAlive = coins.reduce((a,c)=>a+(c.taken?0:1),0);
+}
+function scatterCoins(){
+  coins=[];
+  for(let y=1;y<ROWS-1;y++) for(let x=0;x<COLS;x++){
+    if(isWall(x,y)) continue;
+    if(Math.random()<0.72) coins.push({x:x+.5,y:y+.5,big:Math.random()<0.07,taken:false,ph:rand(0,6.28)});
+  }
+  buildCoinGrid();
+  coinsFullNeeded = true;
+}
+/* Distinct open tiles spread around the maze centre, so a big pack
+   doesn't stack on one spot. Repath timers are staggered so the pack
+   never all pathfinds on the same frame. */
+const BULL_SPOTS=[[9,7],[8,7],[10,7],[8,6],[10,6],[8,8],[10,8],[9,5],[9,9],[6,7],[12,7],[5,7],[13,7],[4,6],[14,8]];
+/* Bulls NEVER spawn on or beside a player. The old pack spawned on
+   fixed centre tiles (BULL_SPOTS) no matter where the runners were,
+   so a runner scattered next to the pen could be touched — and with
+   a second touch, eliminated — before their first move. Now every
+   bull spawn (level start, mid-game stepper additions, demo pack)
+   picks the open tile whose distance to the NEAREST runner is the
+   largest found, with a hard preference for tiles at least 4 tiles
+   away from every runner. Combined with the 2 s spawn grace, no
+   player can be taken out by a bull landing on them. */
+function bullSpawnTile(used, avoid){
+  let best=null, bestScore=-1;
+  for(let t=0;t<200;t++){
+    const x=irand(1,COLS-2), y=irand(1,ROWS-2);
+    if(isWall(x,y)||used.has(x+","+y)) continue;
+    let md=1e9;
+    for(const p of avoid){ const dx=p.x-(x+.5), dy=p.y-(y+.5), d=dx*dx+dy*dy; if(d<md) md=d; }
+    if(md>bestScore){ bestScore=md; best=[x,y]; if(md>=16) break; } // ≥4 tiles from every runner: good enough, stop sampling
+  }
+  if(!best){ // maze effectively full: any unused open tile beats none
+    for(let y=1;y<ROWS-1&&!best;y++) for(let x=1;x<COLS-1;x++){ if(!isWall(x,y)&&!used.has(x+","+y)){ best=[x,y]; break; } }
+  }
+  return best || [9,7];
+}
+function makeBull(i,sp,used,avoid){
+  let sx,sy,tries=0;
+  if(avoid && avoid.length){
+    const p=bullSpawnTile(used,avoid); sx=p[0]; sy=p[1];
+  } else {
+    if(i<BULL_SPOTS.length){ sx=BULL_SPOTS[i][0]; sy=BULL_SPOTS[i][1]; }
+    else { sx=irand(2,COLS-3); sy=irand(2,ROWS-3); }
+    while((used.has(sx+","+sy)||isWall(sx,sy)) && tries++<60){ sx=irand(1,COLS-2); sy=irand(1,ROWS-2); }
+  }
+  used.add(sx+","+sy);
+  const bl=bullLook(i);
+  return {x:sx+.5, y:sy+.5, speed:sp*rand(.92,1.08), path:[], repath: i*0.07+rand(0,.15), mouth:rand(0,6.28), dir:{x:0,y:0}, want:{x:1,y:0}, bull:bl.body, bullDark:bl.dark, face:-1};
+}
+function spawnCandles(n,sp,avoid){
+  candles=[];
+  const used=new Set();
+  for(let i=0;i<n;i++) candles.push(makeBull(i,sp,used,avoid));
+}
+/* Bring the pack hunting in the maze right now up (or down) to the
+   stepper's count for the current level, so tapping + / − mid-game is
+   felt immediately instead of only at the next level. No-op in the
+   lobby, between levels, or for guests (the host owns the pack). */
+function syncBullPack(){
+  if(IS_GUEST) return;
+  if(state!=="playing" && state!=="paused") return;
+  const target=candleCountForLevel(levelIdx);
+  if(candles.length===target) return;
+  if(candles.length>target){ candles.length=target; }
+  else {
+    const sp=LEVELS[levelIdx].candleSpeed;
+    const used=new Set(candles.map(c=>Math.floor(c.x)+","+Math.floor(c.y)));
+    // Mid-game additions spawn AWAY from every runner too — a bull
+    // tapped in with + must never land on a player mid-run.
+    while(candles.length<target) candles.push(makeBull(candles.length,sp,used,runners));
+  }
+  if(IS_HOST) broadcastState(true);
+}
+function startLevel(idx, keepCoins){
+  levelIdx=idx; const L=LEVELS[idx];
+  if(idx===2) finalFieldSize = runners.filter(r=>r.alive).length || L.start;
+  timeLeft=120; elapsed=0; particles=[];
+  if(!keepCoins){ runners.forEach(r=>r.coins=0); }
+  /* Runners spawn ON tile centres, spread over distinct open tiles.
+     The old scatter used random fractional positions with dir={0,0}:
+     moveEntity only lets a runner start or turn at a tile centre, so
+     an off-centre runner could never move at all — it stood frozen
+     until a bull knocked it loose, which players felt as 5–10 s of
+     lag at the start of every level (verified: ~95% of off-centre
+     spawns were still frozen after 10 s of holding a direction).
+     Centres + the standstill start in moveEntity fix that for good.
+     Phone players start still (want=0) until they steer; bots get a
+     random first heading. Everyone keeps 2 s of spawn grace. */
+  const usedTiles=new Set();
+  runners.forEach(r=>{
+    if(!r.alive) return;
+    let x=1, y=1, g=0;
+    do{ x=irand(1,COLS-2); y=irand(1,ROWS-2); }while((isWall(x,y)||usedTiles.has(x+","+y))&&g++<80);
+    usedTiles.add(x+","+y);
+    r.x=x+.5; r.y=y+.5; r.dir={x:0,y:0};
+    r.want = r.bot ? {x:irand(0,1)?1:-1, y:0} : {x:0,y:0};
+    r.inv=2;
+  });
+  scatterCoins(); spawnCandles(candleCountForLevel(idx), L.candleSpeed, runners.filter(r=>r.alive));
+  state="playing";
+  $("hudLevel").textContent = L.n+" / 3";
+  hideOverlay();
+  if(IS_HOST) broadcastState(true);
+  toast("Level "+L.n+" — "+L.name+" · "+L.start+" runners · "+candleCountForLevel(idx)+" bulls · 2:00 on the clock");
+  renderLB();
+}
+function ensureLobby(){
+  // Phones + CPU fill only — the host never adds a runner of its own.
+  fillWithBots(30);
+  lobbyFilled=true; updateLobbyUI(); renderLB();
+}
+function startGame(){
+  if(IS_GUEST) return;
+  // The lobby must be opened first: nothing — not the QR code, not
+  // the join timer, not the game itself — starts before the host has
+  // clicked Open lobby.
+  if(!lobbyOpen){ toast("🔒 Open the lobby first — click Open lobby in the Join panel to show the QR code and start the join timer."); const ob=$("btnOpenLobby"); if(ob){ ob.scrollIntoView({behavior:"smooth",block:"center"}); try{ ob.focus({preventScroll:true}); }catch(_){} } return; }
+  // Pressing Start shuts the room on the spot: the QR code goes away
+  // and anyone who didn't join inside the window is locked out.
+  if(!lobbyLocked) lockLobby(true);
+  // Starting the game must never depend on the room link: the network
+  // prep below is best-effort only, and the level starts regardless.
+  // Phones that spectated the last game become runners in the new one.
+  try{
+    remoteConns.forEach(conn=>{
+      if(conn._spectator && conn._pendingProfile && !runners.find(r=>r.id===conn.peer)){
+        /* A CPU-filled lobby must not shut a real phone out of the
+           game it was promised ("you'll play next lobby"): a bot
+           gives up its seat, exactly as a fresh join does. */
+        if(runners.length>=30){ const bi = runners.findIndex(r=>r.bot); if(bi<0) return; runners.splice(bi,1); }
+        const pr=conn._pendingProfile;
+        runners.push({id:conn.peer, name:pr.name, color:pr.color, accent:pr.accent||"#ffffff", icon:pr.icon?1:0, coins:0, alive:true, you:false, bot:false, isRemote:true, x:9.5, y:11.5, dir:{x:0,y:0}, want:{x:-1,y:0}, speed:4.4, inv:0, hearts:2, think:0, skill:1});
+        conn._playerId=conn.peer; conn._spectator=false;
+        sendWelcome(conn, false);
+      }
+    });
+  }catch(_){ /* a wedged connection must not block the game */ }
+  ensureLobby();
+  lastWinner=null; updateRecordUI();
+  runners.forEach(r=>{ r.alive=true; r.coins=0; r.inv=0; r.hearts=2; });
+  startLevel(0,false);
+  broadcastState(true);
+}
+function endLevel(){
+  const L=LEVELS[levelIdx];
+  const aliveRunners=runners.filter(r=>r.alive);
+  aliveRunners.sort((a,b)=>b.coins-a.coins);
+  /* The personal runner, if this screen has one. The host never does
+     (hosting only), so on the host h is null and the overlays below
+     are written for a host watching the field, not a player. */
+  const h=runners.find(r=>r.id===myId) || null;
+  if(levelIdx===2){
+    const winner=aliveRunners[0];
+    lastWinner = winner ? { room: roomCode, name: winner.name, coins: winner.coins, players: finalFieldSize } : null;
+    updateRecordUI();
+    state="over";
+    showOverlay(
+      winner && winner.you ? "🏆 You win the Pac Run!" : "🏆 "+(winner?escapeHtml(winner.name):"Nobody")+" wins!",
+      (winner? "<b style='color:#fff'>"+escapeHtml(winner.name)+"</b> survived all 3 levels with <b style='color:#fff'>"+winner.coins+" coins</b> — never caught by the bulls." : "Every runner got caught. The bulls win this one.") +
+      (h ? "<br><br>Your run: <b style='color:#fff'>"+h.coins+" coins</b> · " + (h.alive? "survived to the end" : "caught on Level "+L.n) + "." : ""),
+      "↺ Play again", ()=>{ state="lobby"; startGame(); });
+    if(IS_HOST) broadcastState(true);
+    renderLB(); return;
+  }
+  const cut=L.advance;
+  const advancers=aliveRunners.slice(0,cut);
+  const youAdvance = !!(h && h.alive && advancers.includes(h));
+  // eliminate non-advancers
+  runners.forEach(r=>{ if(r.alive && !advancers.includes(r)) r.alive=false; });
+  state="levelEnd";
+  if(!h){
+    // Host view: no personal result to report — just the cut and the
+    // button that starts the next level for everyone.
+    showOverlay("🏁 Level "+L.n+" done",
+      "The field is cut to <b style='color:#fff'>"+cut+" runners</b> for Level "+(L.n+1)+" — the bulls get faster from here. Start the next level when you're ready.",
+      "▶ Start Level "+(levelIdx+2), ()=>startLevel(levelIdx+1,true));
+    if(IS_HOST) broadcastState(true);
+    renderLB(); return;
+  }
+  const rank = aliveRunners.indexOf(h)>=0 ? (aliveRunners.indexOf(h)+1) : "—";
+  if(youAdvance){
+    showOverlay("✅ You advance to Level "+(levelIdx+2)+"!",
+      "Level "+L.n+" done. You finished <b style='color:#fff'>#"+rank+"</b> of the survivors with <b style='color:#fff'>"+h.coins+" coins</b>. The field is cut to <b style='color:#fff'>"+cut+" runners</b> — the bulls get faster from here.",
+      "▶ Start Level "+(levelIdx+2), ()=>startLevel(levelIdx+1,true));
+  } else {
+    showOverlay("🐂 The run ends here",
+      h.alive
+        ? "You survived Level "+L.n+" but finished <b style='color:#fff'>#"+rank+"</b> — only the top "+cut+" coin-holders advance. You had <b style='color:#fff'>"+h.coins+" coins</b>."
+        : "You were caught on Level "+L.n+" with <b style='color:#fff'>"+h.coins+" coins</b>. The top "+cut+" survivors move on without you.",
+      "↺ Try again", ()=>{ state="lobby"; startGame(); });
+  }
+  if(IS_HOST) broadcastState(true);
+  renderLB();
+}
+
+/* ================= overlay ================= */
+let ovAction=null;
+function showOverlay(title,text,btn,fn){ $("ovTitle").innerHTML=title; $("ovText").innerHTML=text; $("btnOvMain").textContent=btn; ovAction=fn; $("overlay").classList.toggle("attract", state==="lobby" && !IS_GUEST); $("overlay").classList.add("show"); }
+function hideOverlay(){ $("overlay").classList.remove("show"); }
+$("btnOvMain").onclick=()=>{ if(ovAction){ const f=ovAction; ovAction=null; f(); } else if(!IS_GUEST && state==="lobby" && !lobbyOpen) { openLobby(); } else if(!IS_GUEST) { ensureLobby(); startGame(); } };
+
+/* ================= movement & AI ================= */
+function canGo(e,dx,dy){
+  const nx=e.x+dx*0.32, ny=e.y+dy*0.32;
+  const corners=[[nx-.32,ny-.32],[nx+.32,ny-.32],[nx-.32,ny+.32],[nx+.32,ny+.32]];
+  return corners.every(([px,py])=>{ let cx=Math.floor(px), cy=Math.floor(py); if(cx<0||cx>=COLS) return cy===7; return !isWall(cx,cy); });
+}
+function moveEntity(e,dt){
+  // Every mover needs dir/want — a missing dir throws on e.dir.x and
+  // kills the frame (this once froze the whole game at Start).
+  if(!e.dir) e.dir={x:0,y:0};
+  if(!e.want) e.want={x:0,y:0};
+  /* Starting from a standstill: if a direction is wanted and the way
+     is clear, start moving NOW, snapping the cross axis to the lane
+     centre first. Without this, a runner left off a tile centre with
+     dir={0,0} (an old level-start scatter, a knockback landing) could
+     never move at all — direction changes only happen AT centres it
+     could never reach — which froze live players for the first
+     seconds of a level until something knocked them loose. */
+  if(!(e.dir.x||e.dir.y) && (e.want.x||e.want.y)){
+    const ox=e.x, oy=e.y;
+    if(e.want.x) e.y=Math.floor(e.y)+.5; else e.x=Math.floor(e.x)+.5;
+    if(canGo(e,e.want.x,e.want.y)) e.dir={x:e.want.x, y:e.want.y};
+    else { e.x=ox; e.y=oy; }
+  }
+  // try wanted direction at tile centres
+  const cx=Math.floor(e.x), cy=Math.floor(e.y);
+  const atCentre = Math.abs(e.x-(cx+.5))<0.14 && Math.abs(e.y-(cy+.5))<0.14;
+  if(atCentre && (e.want.x!==e.dir.x||e.want.y!==e.dir.y) && canGo(e,e.want.x,e.want.y)) e.dir={...e.want};
+  if((e.dir.x||e.dir.y) && canGo(e,e.dir.x,e.dir.y)){
+    e.x+=e.dir.x*e.speed*dt; e.y+=e.dir.y*e.speed*dt;
+  } else if(atCentre){ e.dir={x:0,y:0}; }
+  /* The middle row (row 7) is a tunnel, open at both edges: a mover
+     there walks off one side and comes back on the other. The old code
+     clamped x into the maze on EVERY row (plus a leftover wrap line
+     that contradicted the clamp), which silently welded the tunnel
+     shut — runners hit an invisible wall at the maze edge even though
+     the maze, canGo and the bulls' BFS are all built for wrap-around.
+     Now x wraps on the tunnel row and is safety-clamped elsewhere. */
+  if(Math.floor(e.y)===7){
+    if(e.x<=-.5) e.x+=COLS; else if(e.x>=COLS+.5) e.x-=COLS;
+  } else {
+    e.x=Math.max(.4,Math.min(COLS-.4,e.x));
+  }
+  e.y=Math.max(.4,Math.min(ROWS-.4,e.y));
+}
+function botThink(b,dt){
+  b.think-=dt; if(b.think>0) return; b.think=rand(.15,.45);
+  // flee nearby candle (squared distances — no sqrt in the hot loop)
+  let flee=null, best=99;
+  candles.forEach(c=>{ const dx=c.x-b.x, dy=c.y-b.y, d=dx*dx+dy*dy; if(d<best){best=d; flee=c;} });
+  best=Math.sqrt(best);
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>canGo(b,dx,dy));
+  if(!dirs.length) return;
+  if(flee&&best<2.6){
+    dirs.sort((a,z)=> (Math.hypot(b.x+a[0]-flee.x,b.y+a[1]-flee.y)) - (Math.hypot(b.x+z[0]-flee.x,b.y+z[1]-flee.y)) );
+    if(Math.random()<0.85){ b.want={x:dirs[dirs.length-1][0],y:dirs[dirs.length-1][1]}; return; }
+  }
+  // head for nearest coin (squared distances)
+  let nc=null, nd=1e9;
+  coins.forEach(cn=>{ if(cn.taken) return; const dx=cn.x-b.x, dy=cn.y-b.y, d=dx*dx+dy*dy; if(d<nd){nd=d; nc=cn;} });
+  if(nc && Math.random()<b.skill){
+    const dx=Math.sign(Math.round(nc.x-b.x)), dy=Math.sign(Math.round(nc.y-b.y));
+    const pref = Math.abs(nc.x-b.x)>Math.abs(nc.y-b.y) ? [{x:dx,y:0},{x:0,y:dy}] : [{x:0,y:dy},{x:dx,y:0}];
+    for(const p of pref){ if((p.x||p.y)&&canGo(b,p.x,p.y)){ b.want=p; return; } }
+  }
+  const d=dirs[irand(0,dirs.length-1)]; b.want={x:d[0],y:d[1]};
+}
+function candleThink(c,dt){
+  c.repath-=dt;
+  if(c.repath<=0){
+    c.repath=.45;
+    // nearest alive runner (squared distances)
+    let t=null,bd=1e9;
+    runners.forEach(r=>{ if(!r.alive) return; const dx=r.x-c.x, dy=r.y-c.y; const d=(dx*dx+dy*dy)*(r.you?0.72:1); if(d<bd){bd=d;t=r;} });
+    if(t) c.path=bfsPath(Math.floor(c.x),Math.floor(c.y),Math.floor(t.x),Math.floor(t.y));
+  }
+  if(c.path&&c.path.length){
+    const [tx,ty]=c.path[0], gx=tx+.5, gy=ty+.5;
+    const dx=gx-c.x, dy=gy-c.y, d=Math.hypot(dx,dy);
+    if(d<0.08){ c.path.shift(); }
+    else if(d>1.6){
+      /* BFS stepped through the side tunnel: the next tile is adjacent
+         through the wrap, not across the maze. Pop out of the tunnel's
+         other end instead of gliding in a straight line through every
+         wall in between (the old behaviour whenever a wrap route won). */
+      c.x=gx; c.y=gy; c.path.shift();
+    }
+    else { c.want={x:Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0, y:Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy)};
+      if(Math.abs(dx)>0.05) c.face = dx<0 ? -1 : 1; // bull turns to face its charge
+      // direct smooth chase toward waypoint
+      c.x+= (dx/d)*c.speed*dt; c.y+=(dy/d)*c.speed*dt; return; }
+  }
+  c.want=c.want||{x:1,y:0}; moveEntity(c,dt);
+}
+
+/* Knockback for the two-heart system: shove the runner a short
+   distance directly away from the bull, to the nearest spot that
+   isn't inside a wall, and face them away so they keep moving clear
+   while their 2 s of invulnerability runs. */
+function posFree(x,y){
+  const cs=[[x-.32,y-.32],[x+.32,y-.32],[x-.32,y+.32],[x+.32,y+.32]];
+  return cs.every(([px,py])=>{ const cx=Math.floor(px), cy=Math.floor(py); if(cx<0||cx>=COLS) return cy===7; return !isWall(cx,cy); });
+}
+function knockback(r,c){
+  let dx=r.x-c.x, dy=r.y-c.y;
+  const d=Math.hypot(dx,dy);
+  if(d<0.01){ dx=1; dy=0; } else { dx/=d; dy/=d; }
+  const cxT=Math.floor(r.x)+.5, cyT=Math.floor(r.y)+.5;
+  const compass=[[1,0],[-1,0],[0,1],[0,-1]]
+    .map(([ux,uy])=>({ux:ux, uy:uy, dot:ux*dx+uy*dy}))
+    .sort((a,b)=>b.dot-a.dot);
+  /* Landing spots in priority order. A purely radial shove fails in
+     one-tile corridors and when the runner hugs a wall lip, so after
+     "straight away" come the aligned compass directions, then
+     lane-snapped shoves (centre on the corridor lane, then along it),
+     then any sideways escape — some clear ground beats none. */
+  const dists=[1.3,1.05,0.8,0.55], targets=[];
+  dists.forEach(ds=>targets.push([r.x+dx*ds, r.y+dy*ds, dx, dy]));
+  compass.forEach(o=>{ if(o.dot>0.15) dists.forEach(ds=>targets.push([r.x+o.ux*ds, r.y+o.uy*ds, o.ux, o.uy])); });
+  if(Math.abs(dy)>0.3) dists.forEach(ds=>targets.push([cxT, r.y+Math.sign(dy)*ds, 0, Math.sign(dy)]));
+  if(Math.abs(dx)>0.3) dists.forEach(ds=>targets.push([r.x+Math.sign(dx)*ds, cyT, Math.sign(dx), 0]));
+  compass.forEach(o=>{ if(o.dot>-0.5) [0.8,0.55,1.05].forEach(ds=>targets.push([r.x+o.ux*ds, r.y+o.uy*ds, o.ux, o.uy])); });
+  let placed=null;
+  for(const t of targets){
+    if(t[0]>.45&&t[0]<COLS-.45&&t[1]>.45&&t[1]<ROWS-.45&&posFree(t[0],t[1])){ placed=t; break; }
+  }
+  const fx = placed ? placed[2] : dx, fy = placed ? placed[3] : dy;
+  if(placed){ r.x=placed[0]; r.y=placed[1]; }
+  const ax = Math.abs(fx)>=Math.abs(fy) ? Math.sign(fx) : 0;
+  const ay = ax===0 ? Math.sign(fy) : 0;
+  if(ax||ay){ r.dir={x:ax,y:ay}; r.want={x:ax,y:ay}; }
+}
+
+/* ================= update ================= */
+function burst(x,y,color,n){ if(particles.length>130) return; for(let i=0;i<(n||10);i++) particles.push({x,y,vx:rand(-2.4,2.4),vy:rand(-2.4,2.4),life:rand(.3,.7),color}); }
+let _hudSec=-1, _hudAlive="";
+function update(dt){
+  elapsed+=dt; timeLeft=Math.max(0,timeLeft-dt);
+  // HUD DOM writes only when the displayed value actually changes —
+  // writing text/style every frame forces layout work and causes jank.
+  const sec=Math.floor(timeLeft);
+  if(sec!==_hudSec){ _hudSec=sec; $("hudTime").textContent = Math.floor(timeLeft/60)+":"+String(Math.floor(timeLeft%60)).padStart(2,"0"); $("timerFill").style.width=(timeLeft/120*100)+"%"; }
+  const h=human();
+  // runners
+  runners.forEach(r=>{
+    if(!r.alive) return;
+    if(r.inv>0) r.inv-=dt;
+    if(r.bot) botThink(r,dt);
+    moveEntity(r,dt);
+    // eat coins — only the 3×3 tiles around the runner, via the coin grid
+    const rcx=Math.floor(r.x), rcy=Math.floor(r.y);
+    for(let gy=rcy-1;gy<=rcy+1;gy++){
+      if(gy<0||gy>=ROWS) continue;
+      for(let gx=rcx-1;gx<=rcx+1;gx++){
+        if(gx<0||gx>=COLS) continue;
+        const cell=coinGrid[gy*COLS+gx]; if(!cell) continue;
+        for(let ci=0;ci<cell.length;ci++){
+          const cn=cell[ci]; if(cn.taken) continue;
+          const dx=cn.x-r.x, dy=cn.y-r.y;
+          if(dx*dx+dy*dy<0.3025){ cn.taken=true; coinAlive--; r.coins+= cn.big?5:1; burst(cn.x,cn.y,"#F5B841", cn.big?12:5); if(r.you) $("hudCoins").textContent=r.coins+" 🪙"; }
+        }
+      }
+    }
+  });
+  // refill coins if running low (counter, not a full-array scan per frame)
+  if(coinAlive<18 && Math.random()<dt*0.8){
+    const x=irand(1,COLS-2), y=irand(1,ROWS-2);
+    if(!isWall(x,y)){ const nc={x:x+.5,y:y+.5,big:false,taken:false,ph:rand(0,6.28)}; coins.push(nc); coinCellPush(nc); coinAlive++; coinsFullNeeded=true; }
+  }
+  // candles
+  candles.forEach(c=>{ c.mouth+=dt*6; candleThink(c,dt); });
+  // catches — the two-heart system: every runner has 2 hearts. A bull
+  // touch costs one heart and 5 coins, knocks the runner clear of the
+  // bull, and grants 2 s of flashing invulnerability so a single
+  // overlap can never chain into several hits. A touch with no hearts
+  // left eliminates the runner from the level.
+  candles.forEach(c=>{
+    runners.forEach(r=>{
+      if(!r.alive||r.inv>0) return;
+      if(Math.hypot(c.x-r.x,c.y-r.y)<0.62){
+        burst(r.x,r.y,c.bull||"#E84142",16); shake=0.35;
+        r.hearts = (r.hearts==null?2:r.hearts) - 1;
+        r.coins = Math.max(0, r.coins-5);
+        knockback(r, c);
+        r.inv = 2;
+        if(r.you){ $("hudCoins").textContent=r.coins+" 🪙"; }
+        if(r.hearts<=0){
+          r.alive=false;
+          if(r.you){
+            toast("🐂 Caught again — no hearts left. You're out of this level!");
+            /* The host going out must not end the level for the whole
+               room: phones still alive keep playing to the clock, and
+               the level wraps up on the timer / last-runner rule like
+               it does when a guest is caught. Only a CPU-only game
+               (no phone runner left alive) ends early, so a solo host
+               isn't left watching bots for two minutes. */
+            if(!runners.some(x=>x.isRemote && x.alive)) setTimeout(()=>{ if(state==="playing") endLevel(); },900);
+          }
+          else if(Math.random()<.3) toast("🐂 "+r.name+" was run down by a bull");
+        }
+        else if(r.you) toast("💔 Caught! Lost a heart — 1 left, −5 coins. You're flashing: get clear!");
+        renderLB();
+      }
+    });
+  });
+  // particles
+  particles=particles.filter(p=>(p.life-=dt)>0); particles.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; });
+  if(shake>0) shake-=dt;
+  const alive=runners.filter(r=>r.alive).length;
+  const aliveTxt=alive+" / "+LEVELS[levelIdx].start;
+  if(aliveTxt!==_hudAlive){ _hudAlive=aliveTxt; $("hudAlive").textContent=aliveTxt; }
+  if(timeLeft<=0 && state==="playing") endLevel();
+  if(alive<=1 && state==="playing" && elapsed>5) endLevel();
+}
+
+/* ================= lobby attract mode (demo gameplay) =================
+   Before the game starts, the Ready screen shouldn't sit on a frozen
+   maze: a demo run plays behind the "Ready to run?" panel — icon
+   runners munch coins and flee while the bulls hunt them down with
+   the same pathfinding, flee/seek AI and two-heart knockback rules
+   as the real game, so the page looks alive and fun while the lobby
+   fills. It is host-only and purely local: demo entities live in
+   their own arrays, never enter the leaderboard, the snapshots or
+   the real runners/candles lists, and startLevel() rescatters
+   everything when a real game begins. */
+let demo=null;
+function demoSpawnPos(){
+  let x=irand(1,COLS-2), y=irand(1,ROWS-2), g=0;
+  while(isWall(x,y) && g++<60){ x=irand(1,COLS-2); y=irand(1,ROWS-2); }
+  return {x:x+.5, y:y+.5};
+}
+function initDemo(){
+  demo={runners:[], bulls:[]};
+  for(let i=0;i<8;i++){
+    const look=randomIconLook(), p=demoSpawnPos();
+    demo.runners.push({name:"Demo", color:look.color, accent:look.accent, icon:look.icon, coins:0, alive:true, you:false, bot:true,
+      x:p.x, y:p.y, dir:{x:0,y:0}, want:{x:1,y:0}, speed:rand(3.2,3.9), think:rand(0,.4), skill:rand(.6,1), inv:0, hearts:2});
+  }
+  const used=new Set();
+  const n=candleCountForLevel(0);
+  for(let i=0;i<n;i++) demo.bulls.push(makeBull(i, LEVELS[0].candleSpeed, used, demo.runners));
+}
+function demoActive(){ return state==="lobby" && !IS_GUEST && !!demo; }
+function demoRunnerThink(b,dt){
+  b.think-=dt; if(b.think>0) return; b.think=rand(.15,.45);
+  // flee the nearest bull (same rule as the real bot AI)
+  let flee=null, best=1e9;
+  demo.bulls.forEach(c=>{ const dx=c.x-b.x, dy=c.y-b.y, d=dx*dx+dy*dy; if(d<best){best=d; flee=c;} });
+  best=Math.sqrt(best);
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>canGo(b,d[0],d[1]));
+  if(!dirs.length) return;
+  if(flee && best<2.6){
+    dirs.sort((a,z)=>(Math.hypot(b.x+a[0]-flee.x,b.y+a[1]-flee.y))-(Math.hypot(b.x+z[0]-flee.x,b.y+z[1]-flee.y)));
+    if(Math.random()<0.85){ b.want={x:dirs[dirs.length-1][0], y:dirs[dirs.length-1][1]}; return; }
+  }
+  // otherwise head for the nearest coin
+  let nc=null, nd=1e9;
+  coins.forEach(cn=>{ if(cn.taken) return; const dx=cn.x-b.x, dy=cn.y-b.y, d=dx*dx+dy*dy; if(d<nd){nd=d; nc=cn;} });
+  if(nc && Math.random()<b.skill){
+    const dx=Math.sign(Math.round(nc.x-b.x)), dy=Math.sign(Math.round(nc.y-b.y));
+    const pref = Math.abs(nc.x-b.x)>Math.abs(nc.y-b.y) ? [{x:dx,y:0},{x:0,y:dy}] : [{x:0,y:dy},{x:dx,y:0}];
+    for(const p of pref){ if((p.x||p.y) && canGo(b,p.x,p.y)){ b.want=p; return; } }
+  }
+  const d=dirs[irand(0,dirs.length-1)]; b.want={x:d[0], y:d[1]};
+}
+function demoBullThink(c,dt){
+  c.repath-=dt;
+  if(c.repath<=0){
+    c.repath=.45;
+    // nearest demo runner, chased with the real game's BFS pathfinding
+    let t=null, bd=1e9;
+    demo.runners.forEach(r=>{ if(!r.alive) return; const dx=r.x-c.x, dy=r.y-c.y, d=dx*dx+dy*dy; if(d<bd){bd=d; t=r;} });
+    if(t) c.path=bfsPath(Math.floor(c.x), Math.floor(c.y), Math.floor(t.x), Math.floor(t.y));
+  }
+  if(c.path && c.path.length){
+    const wp=c.path[0], gx=wp[0]+.5, gy=wp[1]+.5;
+    const dx=gx-c.x, dy=gy-c.y, d=Math.hypot(dx,dy);
+    if(d<0.08){ c.path.shift(); }
+    else if(d>1.6){ c.x=gx; c.y=gy; c.path.shift(); } // tunnel wrap: pop out the far end, like the real bulls
+    else {
+      c.want={x:Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0, y:Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy)};
+      if(Math.abs(dx)>0.05) c.face = dx<0 ? -1 : 1;
+      c.x+=(dx/d)*c.speed*dt; c.y+=(dy/d)*c.speed*dt; return;
+    }
+  }
+  c.want=c.want||{x:1,y:0}; moveEntity(c,dt);
+}
+function demoStep(dt){
+  if(!demo) initDemo();
+  elapsed+=dt;
+  // Keep the demo pack matched to the publisher's bull stepper, so
+  // tapping + on the Ready screen visibly adds a hunter to the chase.
+  const target=candleCountForLevel(0);
+  if(demo.bulls.length>target) demo.bulls.length=target;
+  else if(demo.bulls.length<target){
+    const used=new Set(demo.bulls.map(c=>Math.floor(c.x)+","+Math.floor(c.y)));
+    while(demo.bulls.length<target) demo.bulls.push(makeBull(demo.bulls.length, LEVELS[0].candleSpeed, used, demo.runners));
+  }
+  demo.runners.forEach(r=>{
+    if(!r.alive) return;
+    if(r.inv>0) r.inv-=dt;
+    demoRunnerThink(r,dt);
+    moveEntity(r,dt);
+    // munch coins from the lobby scatter, via the same 3×3 grid lookup
+    const rcx=Math.floor(r.x), rcy=Math.floor(r.y);
+    for(let gy=rcy-1;gy<=rcy+1;gy++){
+      if(gy<0||gy>=ROWS) continue;
+      for(let gx=rcx-1;gx<=rcx+1;gx++){
+        if(gx<0||gx>=COLS) continue;
+        const cell=coinGrid[gy*COLS+gx]; if(!cell) continue;
+        for(let ci=0;ci<cell.length;ci++){
+          const cn=cell[ci]; if(cn.taken) continue;
+          const dx=cn.x-r.x, dy=cn.y-r.y;
+          if(dx*dx+dy*dy<0.3025){ cn.taken=true; coinAlive--; burst(cn.x,cn.y,"#F5B841", cn.big?10:4); }
+        }
+      }
+    }
+  });
+  // top the coins back up so the maze never looks picked clean
+  if(coinAlive<40 && Math.random()<dt*0.8){
+    const x=irand(1,COLS-2), y=irand(1,ROWS-2);
+    if(!isWall(x,y)){ const nc={x:x+.5,y:y+.5,big:false,taken:false,ph:rand(0,6.28)}; coins.push(nc); coinCellPush(nc); coinAlive++; coinsFullNeeded=true; }
+  }
+  demo.bulls.forEach(c=>{ c.mouth+=dt*6; demoBullThink(c,dt); });
+  // catches: the same two-heart drama as the real game — first touch
+  // is a knockback, second touch puts the runner out… and a fresh
+  // runner drops in elsewhere so the show never stops.
+  demo.bulls.forEach(c=>{
+    demo.runners.forEach(r=>{
+      if(!r.alive || r.inv>0) return;
+      if(Math.hypot(c.x-r.x, c.y-r.y)<0.62){
+        burst(r.x, r.y, c.bull||"#E84142", 16); shake=0.35;
+        r.hearts--;
+        if(r.hearts<=0){
+          const p=demoSpawnPos();
+          burst(p.x, p.y, "#ffffff", 10);
+          r.x=p.x; r.y=p.y; r.hearts=2; r.inv=2; r.dir={x:0,y:0};
+        } else { knockback(r,c); r.inv=2; }
+      }
+    });
+  });
+  particles=particles.filter(p=>(p.life-=dt)>0); particles.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; });
+  if(shake>0) shake-=dt;
+}
+
+/* ================= draw ================= */
+const cv=$("game"), ctx=cv.getContext("2d",{alpha:false});
+/* Render at devicePixelRatio (capped at 2) so the arena stays crisp on
+   hi-dpi screens instead of being upscaled and blurry; all game code
+   keeps working in 760×600 units, and the extra pixels are produced by
+   cheap drawImage blits (see the sprite system below), not by drawing
+   more vector shapes per frame. */
+const VW=760, VH=600;
+const DPR=Math.min(2, window.devicePixelRatio||1);
+cv.width=VW*DPR; cv.height=VH*DPR;
+/* The maze never changes during play, so it is painted once onto an
+   offscreen canvas and blitted each frame — redrawing ~285 wall tiles
+   (two rects each) at 60 fps was a major source of the PC lag/pauses. */
+const mazeCv=document.createElement("canvas"); mazeCv.width=cv.width; mazeCv.height=cv.height;
+(function prerenderMaze(){
+  const m=mazeCv.getContext("2d");
+  m.scale(DPR,DPR);
+  m.fillStyle="#0B0E14"; m.fillRect(0,0,VW,VH);
+  m.fillStyle="#11151F";
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++) if((x+y)%2===0&&!isWall(x,y)) m.fillRect(x*TILE,y*TILE,TILE,TILE);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(!isWall(x,y)) continue;
+    m.fillStyle="#26314A"; m.fillRect(x*TILE+1,y*TILE+1,TILE-2,TILE-2);
+    m.fillStyle="#33456B"; m.fillRect(x*TILE+1,y*TILE+1,TILE-2,7);
+  }
+})();
+/* ================= pre-rendered sprites =================
+   Icons, bulls and coins used to be re-drawn as vector paths every
+   frame for every entity — 30 runners × 2 path fills, up to 15 bulls
+   × ~15 shapes, ~150 coins × arc+fill+stroke. Now each look is painted
+   ONCE onto a small offscreen canvas at 3× resolution (with a soft
+   dark outline so the marks read crisply against the maze) and blitted
+   with drawImage each frame: sharper art, a fraction of the per-frame
+   cost. The cache is keyed by look, so a full lobby costs ~30 small
+   canvases once, not thousands of path operations per second. */
+const SS=3; // sprite supersample factor
+const spriteCache=new Map();
+function playerSprite(r){
+  const key="p|"+(r.icon===1?1:0)+"|"+r.color+"|"+r.accent;
+  let s=spriteCache.get(key);
+  if(s) return s;
+  s=document.createElement("canvas"); s.width=44*SS; s.height=44*SS;
+  const g=s.getContext("2d"); g.scale(SS,SS); g.translate(5,5); g.scale(0.34,0.34);
+  const pair=ICON_PATH2D[r.icon===1?1:0];
+  g.lineJoin="round"; g.lineWidth=5; g.strokeStyle="rgba(6,8,14,.42)";
+  if(pair[0]){ g.fillStyle=r.color||"#E84142"; g.fill(pair[0]); g.stroke(pair[0]); }
+  if(pair[1]){ g.fillStyle=r.accent||"#ffffff"; g.fill(pair[1]); g.stroke(pair[1]); }
+  spriteCache.set(key,s);
+  return s;
+}
+function drawPlayerIcon(x,y,r,blink){
+  // The runner's A-mark or T-mark, in its own random two colours.
+  if(blink) ctx.globalAlpha=.45;
+  ctx.drawImage(playerSprite(r), x-22, y-22, 44, 44);
+  ctx.globalAlpha=1;
+}
+/* Hearts are pre-rendered sprites like everything else: a filled
+   heart for each heart remaining, a dim hollow one for each lost, so
+   every runner's state reads at a glance without per-frame path work. */
+let heartFullSpr=null, heartLostSpr=null;
+function makeHeartSprites(){
+  if(heartFullSpr) return;
+  const mk=(fill,stroke)=>{
+    const s=document.createElement("canvas"); s.width=13*SS; s.height=13*SS;
+    const g=s.getContext("2d"); g.scale(SS,SS); g.translate(6.5,6.8);
+    g.beginPath();
+    g.moveTo(0,4.8);
+    g.bezierCurveTo(-5.8,0.8,-4.6,-4.8,-2,-4.8);
+    g.bezierCurveTo(-0.8,-4.8,0,-4,0,-3.1);
+    g.bezierCurveTo(0,-4,0.8,-4.8,2,-4.8);
+    g.bezierCurveTo(4.6,-4.8,5.8,0.8,0,4.8);
+    g.closePath();
+    g.fillStyle=fill; g.fill(); g.lineWidth=1.1; g.strokeStyle=stroke; g.stroke();
+    return s;
+  };
+  heartFullSpr=mk("#FF3B5C","rgba(94,7,26,.6)");
+  heartLostSpr=mk("rgba(16,19,26,.45)","rgba(255,255,255,.55)");
+}
+function drawHearts(px,py,hearts){
+  makeHeartSprites();
+  const hv=Math.max(0,Math.min(2,hearts==null?2:hearts));
+  for(let i=0;i<2;i++) ctx.drawImage(i<hv?heartFullSpr:heartLostSpr, px-14+i*15, py-6.5, 13, 13);
+}
+function paintBull(g, body, dark, t){
+  // Fun cartoon charging bull, side-on like the reference picture:
+  // head down, cream horns up, hump on its back, tail curled up, one
+  // front leg stretched out mid-charge. Local art faces LEFT.
+  // Body is green or red only; t drives the bob/gallop cycle.
+  const bob=Math.sin(t*1.3)*1.4, gallop=Math.sin(t*2.1);
+  g.save(); g.translate(38,38+bob*0.35);
+  g.beginPath(); g.arc(0,0,29,0,6.29); g.globalAlpha=.16; g.fillStyle=body; g.fill(); g.globalAlpha=1;
+  // tail, curled up at the rear with a tuft
+  g.strokeStyle=dark; g.lineWidth=3.5; g.lineCap="round";
+  g.beginPath(); g.moveTo(21,-8); g.quadraticCurveTo(31,-13,29,-23); g.stroke();
+  g.beginPath(); g.arc(29,-24,3.4,0,6.29); g.fillStyle=dark; g.fill();
+  // back legs (darker shade of the same green/red)
+  g.fillStyle=dark;
+  g.beginPath(); g.roundRect(11,7,5.5,13+gallop*2,2); g.fill();
+  g.beginPath(); g.roundRect(18,7,5.5,13-gallop*2,2); g.fill();
+  // body with a shoulder hump
+  g.fillStyle=body;
+  g.beginPath();
+  g.moveTo(-20,-10); g.quadraticCurveTo(-9,-20,4,-17); g.quadraticCurveTo(20,-15,23,-5);
+  g.quadraticCurveTo(25,7,14,10); g.lineTo(-12,10); g.quadraticCurveTo(-24,8,-23,-1);
+  g.quadraticCurveTo(-23,-7,-20,-10); g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(-3,-13.5,10,4.6,-0.1,Math.PI,0); g.fillStyle="rgba(255,255,255,.20)"; g.fill();
+  // front legs: one stretched forward mid-charge, one driving down
+  g.fillStyle=dark;
+  g.save(); g.translate(-19,7); g.rotate(0.95); g.beginPath(); g.roundRect(-2.5,0,5.5,14,2); g.fill(); g.restore();
+  g.beginPath(); g.roundRect(-14,8,5.5,12-gallop*2,2); g.fill();
+  // head, lowered for the charge
+  g.fillStyle=body;
+  g.beginPath(); g.moveTo(-19,-9); g.lineTo(-33,-1); g.lineTo(-31,11); g.lineTo(-21,13); g.lineTo(-15,4); g.closePath(); g.fill();
+  // ear
+  g.fillStyle=dark;
+  g.beginPath(); g.moveTo(-17,-7); g.lineTo(-10,-4); g.lineTo(-16,-1); g.closePath(); g.fill();
+  // horn, curving up
+  g.strokeStyle="#FFF3D6"; g.lineWidth=4;
+  g.beginPath(); g.moveTo(-24,-7); g.quadraticCurveTo(-31,-15,-24,-23); g.stroke();
+  // eye + nostril
+  g.beginPath(); g.arc(-25,2,2.7,0,6.29); g.fillStyle="#fff"; g.fill();
+  g.beginPath(); g.arc(-25.6,2,1.4,0,6.29); g.fillStyle="#14171C"; g.fill();
+  g.beginPath(); g.arc(-30,9,1.5,0,6.29); g.fillStyle=dark; g.fill();
+  g.restore();
+}
+const BULL_FRAMES=8, BULL_FRAME_T=0.55;
+function bullSprite(c){
+  const body=c.bull||"#E84142", dark=c.bullDark||bullDarkFor(body);
+  const frame=Math.floor((c.mouth||0)/BULL_FRAME_T)%BULL_FRAMES;
+  const key="b|"+body+"|"+dark+"|"+frame;
+  let s=spriteCache.get(key);
+  if(s) return s;
+  s=document.createElement("canvas"); s.width=76*SS; s.height=76*SS;
+  const g=s.getContext("2d"); g.scale(SS,SS);
+  paintBull(g, body, dark, frame*BULL_FRAME_T);
+  spriteCache.set(key,s);
+  return s;
+}
+function drawBull(c){
+  // c.face = 1 flips the sprite to charge right.
+  ctx.save(); ctx.translate(c.x*TILE, c.y*TILE);
+  if(c.face===1) ctx.scale(-1,1);
+  ctx.drawImage(bullSprite(c), -38, -38, 76, 76);
+  ctx.restore();
+}
+let coinSprSmall=null, coinSprBig=null;
+function makeCoinSprites(){
+  if(coinSprSmall) return;
+  coinSprSmall=document.createElement("canvas"); coinSprSmall.width=18*SS; coinSprSmall.height=18*SS;
+  let g=coinSprSmall.getContext("2d"); g.scale(SS,SS); g.translate(9,9);
+  g.beginPath(); g.arc(0,0,6,0,6.29); g.fillStyle="#F5B841"; g.fill();
+  g.lineWidth=2; g.strokeStyle="#B97A14"; g.stroke();
+  g.beginPath(); g.arc(-1.6,-1.6,1.9,0,6.29); g.fillStyle="rgba(255,255,255,.55)"; g.fill();
+  coinSprBig=document.createElement("canvas"); coinSprBig.width=30*SS; coinSprBig.height=30*SS;
+  g=coinSprBig.getContext("2d"); g.scale(SS,SS); g.translate(15,15);
+  g.beginPath(); g.arc(0,0,11,0,6.29); g.fillStyle="#FFE9A8"; g.fill();
+  g.lineWidth=2; g.strokeStyle="#B97A14"; g.stroke();
+  g.beginPath(); g.arc(-3,-3,3,0,6.29); g.fillStyle="rgba(255,255,255,.5)"; g.fill();
+  g.fillStyle="#B97A14"; g.font="bold 12px sans-serif"; g.textAlign="center"; g.fillText("5",0,4);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,VW,VH);
+  ctx.save();
+  if(shake>0) ctx.translate(rand(-4,4)*shake*3, rand(-4,4)*shake*3);
+  // static maze, pre-rendered once (see prerenderMaze)
+  ctx.drawImage(mazeCv,0,0,VW,VH);
+  // coins (pre-rendered sprites — no per-coin arc/stroke work per frame)
+  makeCoinSprites();
+  coins.forEach(cn=>{
+    if(cn.taken) return;
+    const bob=Math.sin(elapsed*3+cn.ph)*2, px=cn.x*TILE, py=cn.y*TILE+bob;
+    if(cn.big) ctx.drawImage(coinSprBig, px-15, py-15, 30, 30);
+    else ctx.drawImage(coinSprSmall, px-9, py-9, 18, 18);
+  });
+  // runners (everyone else first, your own runner last/on top). Built
+  // from the alive list directly — the old version appended human()
+  // on top of the full list, so a spectator (whose human() falls back
+  // to runners[0]) drew the host's runner twice.
+  const aliveR=(demoActive()?demo.runners:runners).filter(r=>r.alive);
+  const sorted=[...aliveR.filter(r=>!r.you), ...aliveR.filter(r=>r.you)];
+  sorted.forEach(r=>{
+    const px=r.x*TILE, py=r.y*TILE;
+    if(r.you){ ctx.beginPath(); ctx.arc(px,py,19,0,6.29); ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle="#fff"; ctx.stroke(); }
+    drawPlayerIcon(px,py,r, r.inv>0 && Math.floor(elapsed*10)%2===0);
+    // hearts under every icon — everyone can see everyone's lives
+    drawHearts(px,py+25, r.hearts);
+    if(r.you){
+      ctx.fillStyle="#fff"; ctx.font="bold 10px Manrope,sans-serif"; ctx.textAlign="center";
+      ctx.fillText("YOU",px,py-24);
+    }
+  });
+  // bulls (cheap translucent glow disc per bull — no shadowBlur);
+  // in the lobby the demo pack is drawn instead of the (empty) real one
+  (demoActive()?demo.bulls:candles).forEach(c=>{ drawBull(c); });
+  // particles
+  particles.forEach(p=>{ ctx.globalAlpha=Math.max(0,p.life*1.6); ctx.fillStyle=p.color; ctx.fillRect(p.x*TILE-2.5,p.y*TILE-2.5,5,5); ctx.globalAlpha=1; });
+  ctx.restore();
+  // lobby idle animation text
+  if(state==="lobby"){
+    ctx.fillStyle="rgba(244,246,249,.85)"; ctx.font="700 15px Manrope,sans-serif"; ctx.textAlign="center";
+    ctx.fillText(IS_GUEST ? (guestJoined ? "You\u2019re in! Waiting for the host to start\u2026" : "Pick a name and colour, then tap Join room.") : (demoActive() ? (lobbyOpen ? "Live demo \u2014 the bulls are already hunting! Fill the lobby and press Start to run for real." : "Live demo \u2014 the bulls are already hunting! Click Open lobby to show the QR code and start the join timer.") : "The maze is set. Phones join via the QR code \u2014 or fill with CPU and press Start."), VW/2, VH-26);
+  }
+}
+let last=0, lbTick=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  // Clamp frame time hard: a hitched frame must never fast-forward the
+  // simulation in one giant step (that read as a visible pause/jump).
+  const dt=Math.min(.033,(ts-last)/1000||0); last=ts;
+  if(state==="playing" && !IS_GUEST) update(Math.min(dt*speedMul, .1));
+  else if(state==="lobby" && !IS_GUEST){ demoStep(dt); tickJoinWindow(dt); } // Ready screen: the demo chase runs behind the panel; the join window counts down
+  if(IS_HOST && peer){
+    snapAcc += dt;
+    // 20 Hz stream in game: phones feel responsive, deltas keep it
+    // light. In the lobby 1 Hz is plenty — it carries the join-window
+    // countdown and the lock itself to phones as they happen.
+    const snapIv = state==="lobby" ? 1 : 0.05;
+    if(snapAcc >= snapIv){ snapAcc = 0; broadcastState(false); }
+  }
+  // Guest smoothing: ease display positions toward the latest snapshot
+  // so a 20 Hz stream still renders at a silky 60 fps with no judder.
+  if(IS_GUEST && runners.length){
+    const k = Math.min(1, dt*14);
+    // Tunnel wrap: a target on the far side of the maze is one step
+    // through the tunnel, not a slide across the whole arena — snap
+    // instead of lerping whenever the gap spans more than half the maze.
+    runners.forEach(r=>{ if(r._tx!=null){ if(Math.abs(r._tx-r.x)>COLS/2){ r.x=r._tx; r.y=r._ty; } else { r.x += (r._tx - r.x)*k; r.y += (r._ty - r.y)*k; } } });
+    candles.forEach(c=>{ if(c._tx!=null){ if(Math.abs(c._tx-c.x)>COLS/2){ c.x=c._tx; c.y=c._ty; } else { c.x += (c._tx - c.x)*k; c.y += (c._ty - c.y)*k; } } });
+  }
+  draw();
+  lbTick+=dt; if(lbTick>0.8 && state==="playing"){ lbTick=0; renderLB(); }
+}
+requestAnimationFrame(loop);
+/* Returning to a backgrounded tab resets the clock baseline so the game
+   resumes smoothly instead of lurching. */
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ last=0; snapAcc=0; } });
+
+/* ================= leaderboard / lobby ================= */
+function triSVG(color, accent, icon){ return iconSVG(color||"#E84142", accent||"#ffffff", icon||0, 20); }
+function renderLB(){
+  const ul=$("leaderboard"); if(!ul) return;
+  const sorted=[...runners].sort((a,b)=> (b.alive-a.alive) || (b.coins-a.coins));
+  const L=LEVELS[levelIdx];
+  const cut = state==="playing"||state==="levelEnd" ? L.advance : null;
+  let html="", aliveSeen=0;
+  sorted.forEach((r,i)=>{
+    if(r.alive) aliveSeen++;
+    if(cut && r.alive && aliveSeen===cut+1) html+='<li class="cutline">— cut line · only top '+cut+' advance —</li>';
+    const hv=Math.max(0,Math.min(2,r.hearts==null?2:r.hearts));
+    const hstr='<span style="color:#FF3B5C;letter-spacing:1px">'+"♥".repeat(hv)+"♡".repeat(2-hv)+'</span>';
+    // The host's default name IS "You" — appending the " (you)" marker
+    // on top of it read as the doubled "You (you)" in the standings.
+    const selfTag = r.you && String(r.name).trim().toLowerCase()!=="you";
+    html+='<li class="'+(r.you?"you":"")+(r.alive?"":" eaten")+'"><span class="rk">'+(i+1)+'</span>'+triSVG(r.color, r.accent, r.icon)+'<span class="nm">'+escapeHtml(r.name)+(selfTag?" (you)":"")+'</span><span class="cn">'+r.coins+' 🪙</span><span class="st">'+(r.alive?hstr+" Alive":"🐂 Caught")+'</span></li>';
+  });
+  ul.innerHTML=html || '<li style="color:var(--muted);font-weight:700">No runners yet — join the lobby above.</li>';
+  /* The host has no coins of its own: its HUD coin cell tracks the
+     current leader ("Top coins"). Guests keep their own total, which
+     applySnapshot writes. */
+  if(!IS_GUEST){ const top=sorted.find(r=>r.alive); $("hudCoins").textContent=(top?top.coins:0)+" 🪙"; }
+  $("lbSub").textContent = state==="playing" ? "Level "+L.n+" · live" : state==="lobby" ? "Lobby — waiting to start" : "Level "+L.n+" · standings";
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function updateLobbyUI(){
+  const n=runners.length;
+  const real=runners.filter(r=>!r.bot).length;
+  $("lobbyCount").textContent = lobbyFilled ? n+" / 30 in game \u00b7 "+real+" real" : n+" / 30 joined";
+  $("lobbyFill").style.width=Math.min(100,n/30*100)+"%";
+}
+
+/* ================= join window (2-minute lobby lock) ================= */
+function fmtClock(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"); }
+let _joinShownSec=-1;
+function updateJoinUI(){
+  const t=$("joinTime"), f=$("joinFill"), n=$("joinNote"), card=$("joinCard");
+  if(!t || !f || !n || !card) return;
+  card.classList.toggle("room-closed", lobbyLocked);
+  card.classList.toggle("lobby-not-open", !lobbyOpen && !lobbyLocked);
+  t.classList.toggle("locked", lobbyLocked);
+  if(!lobbyOpen && !lobbyLocked){
+    // Closed lobby: timer frozen at 2:00, QR code and room code
+    // hidden (via .lobby-not-open), Open lobby button showing.
+    t.textContent="2:00";
+    f.style.width="100%"; f.style.background="var(--muted)";
+    n.textContent = IS_GUEST
+      ? "The join timer only starts when the host opens the lobby. Tap Join room below to connect — the host's live countdown appears here, and if the lobby isn't open yet you'll be told to wait."
+      : "The lobby is closed and the join timer hasn't started — the QR code and room code stay hidden until you click Open lobby below. Opening the lobby starts the 2:00 countdown.";
+    const ph=$("lobbyNotOpenNote");
+    if(ph) ph.innerHTML = IS_GUEST
+      ? "⏳ <b>Not connected yet.</b> Tap <b>Join room</b> below to enter — the host's live join countdown appears here once you're in. If the host hasn't clicked Open lobby yet, you'll see a message asking you to wait for them."
+      : "🔒 <b>Lobby not open yet.</b> The QR code and room code are hidden and the join timer hasn't started. Click <b>Open lobby</b> above when you're ready for players to join.";
+  } else if(lobbyLocked){
+    t.textContent="0:00 · LOCKED";
+    f.style.width="0%"; f.style.background="var(--red)";
+    n.textContent = IS_GUEST
+      ? (guestJoined ? "You're in — the lobby is locked and nobody else can join. The host starts the game when ready." : "The join window closed and this lobby is locked. If you didn't get in, ask the host to open a new lobby for the next game.")
+      : "Join window closed — the QR code is gone and the room is locked. Everyone who's in is in. Press Start game when you're ready — or New lobby to set up a fresh lobby (you'll open it again from there).";
+  } else {
+    t.textContent=fmtClock(joinLeft);
+    f.style.width=(Math.max(0,joinLeft)/120*100)+"%";
+    f.style.background = joinLeft<=30 ? "var(--red)" : "var(--green)";
+    n.textContent = IS_GUEST
+      ? "The host's lobby is open — join before the clock runs out. At 0:00 the room locks and latecomers can't get in."
+      : "Players get 2 minutes to scan the QR code and join this lobby. At 0:00 the lobby locks — the QR code disappears and anyone who didn't get in is locked out. The host then starts the game when ready. (New lobby closes the lobby again — you'll reopen it with Open lobby.)";
+  }
+}
+function lockLobby(starting){
+  if(lobbyLocked) return;
+  lobbyLocked=true; joinLeft=0; _joinShownSec=0;
+  updateJoinUI();
+  if(!IS_HOST) return;
+  if(netMode==="host") setNetStatus("host","Hosting · locked","Room <b class=\"mono\">" + roomCode + "</b> is locked — the join window closed, the QR code is gone and no new players can get in. Everyone in the lobby stays in. <b>Keep this tab open</b> and press Start game when you're ready.");
+  if(state==="lobby" && $("overlay").classList.contains("show")){
+    $("ovTitle").innerHTML="🔒 Lobby locked";
+    $("ovText").innerHTML="The 2-minute join window closed, so the room is shut — the QR code is gone and nobody else can get in. Everyone in the lobby is locked in with you. Start whenever you're ready.";
+    $("btnOvMain").textContent="▶ Start game";
+  }
+  if(!starting) toast("🔒 Join window closed — lobby locked. Press Start game when you're ready.");
+  broadcastState(true);
+}
+function tickJoinWindow(dt){
+  if(IS_GUEST || !lobbyOpen || lobbyLocked || state!=="lobby") return;
+  joinLeft=Math.max(0, joinLeft-dt);
+  const s=Math.ceil(joinLeft);
+  if(s!==_joinShownSec){ _joinShownSec=s; updateJoinUI(); }
+  if(joinLeft<=0) lockLobby(false);
+}
+function reopenLobby(){
+  // "New lobby" goes back to a CLOSED lobby: QR code and room code
+  // hidden again, timer reset to 2:00 and NOT counting, until the
+  // host clicks Open lobby again.
+  openLobbyRequested=false;
+  lobbyOpen=false; lobbyLocked=false; joinLeft=120; _joinShownSec=120;
+  updateJoinUI();
+  if(IS_HOST && netMode==="host") setNetStatus("wait","Lobby not open","The room is set up but the lobby isn't open yet — the QR code and room code stay hidden. Click <b>Open lobby</b> in the Join panel to show the QR code and start the 2-minute join timer.");
+}
+function openLobby(){
+  if(IS_GUEST || lobbyOpen) return;
+  /* The QR code is only shown once the host's room link is actually
+     registered with the relay. If the host clicks early, remember the
+     click and open the lobby the moment the link lands — the 2:00
+     timer never burns down behind a QR code that can't connect yet. */
+  if(netMode==="solo"){ toast("This browser can't host phones — try Chrome, Edge, Firefox or Safari to open the lobby."); return; }
+  if(netMode!=="host"){
+    openLobbyRequested=true;
+    setNetStatus("wait","Opening lobby","You clicked Open lobby — the QR code and 2:00 timer will start the moment the room link finishes connecting, so no join time is wasted on a code that can't connect yet.");
+    toast("⏳ Room link still connecting — the lobby opens the moment it's live.");
+    return;
+  }
+  openLobbyRequested=false;
+  lobbyOpen=true; lobbyLocked=false; joinLeft=120; _joinShownSec=120;
+  updateJoinUI();
+  if(state==="lobby" && $("overlay").classList.contains("show")){
+    $("ovTitle").innerHTML="Ready to run?";
+    $("ovText").innerHTML="Lobby open! Friends scan the QR code on the right (or add CPU runners), then hit Start. Players get 2 minutes to join — at 0:00 the lobby locks and the QR code disappears. Eat coins, dodge the charging bulls, and finish each 2-minute level in the advancing places.";
+    $("btnOvMain").textContent="Fill lobby & start";
+  }
+  if(IS_HOST && netMode==="host") setNetStatus("host","Hosting · live","Room <b class=\"mono\">" + roomCode + "</b> is open. Friends scan the QR code, pick a name and icon on their phone, and tap Join room — they'll appear in the lobby as real runners. <b>Keep this tab open</b>: your browser runs the game for everyone.");
+  toast("🔓 Lobby open — QR code is live and the 2:00 join timer is running!");
+  broadcastState(true);
+}
+$("btnOpenLobby").onclick=()=>{ openLobby(); };
+$("btnFill").onclick=()=>{ if(IS_GUEST) return; if(!lobbyOpen){ toast("🔒 Open the lobby first — click Open lobby in the Join panel to show the QR code and start the join timer."); return; } ensureLobby(); broadcastState(true); const real = runners.filter(r=>!r.bot).length; toast("Lobby full — 30 runners ("+real+" real, "+(30-real)+" CPU) in room "+roomCode+". Press Start!"); };
+
+/* ================= publisher candle setting ================= */
+function setBaseCandles(v, silent){
+  baseCandleCount = Math.max(5, Math.min(13, Math.round(v)||5));
+  $("candleCountVal").textContent = baseCandleCount;
+  $("candleMinus").disabled = baseCandleCount<=5;
+  $("candlePlus").disabled = baseCandleCount>=13;
+  $("candleSummary").textContent = "Level 1: "+candleCountForLevel(0)+" · Level 2: "+candleCountForLevel(1)+" · Level 3: "+candleCountForLevel(2);
+  $("lvl1Candles").textContent = candleCountForLevel(0);
+  $("lvl2Candles").textContent = candleCountForLevel(1);
+  $("lvl3Candles").textContent = candleCountForLevel(2);
+  syncBullPack();
+  if(!silent){
+    const inGame = (state==="playing"||state==="paused");
+    toast("🐂 "+baseCandleCount+" bulls from the start ("+candleCountForLevel(0)+"/"+candleCountForLevel(1)+"/"+candleCountForLevel(2)+" per level)"+(inGame?" — the pack in the maze is now "+candles.length+" strong.":" — applies from the next level."));
+  }
+}
+$("candleMinus").onclick=()=>{ if(!IS_GUEST) setBaseCandles(baseCandleCount-1); };
+$("candlePlus").onclick=()=>{ if(!IS_GUEST) setBaseCandles(baseCandleCount+1); };
+setBaseCandles(5, true);
+$("nameInput").addEventListener("input",e=>{ if(IS_GUEST) sendProfile(); });
+
+/* ================= controls ================= */
+$("btnStart").onclick=()=>{ if(!IS_GUEST) startGame(); };
+$("btnHeroStart").onclick=()=>{ document.querySelector(".arenawrap").scrollIntoView({behavior:"smooth",block:"center"}); if(IS_GUEST){ $("btnJoinRoom") && $("btnJoinRoom").scrollIntoView({behavior:"smooth",block:"center"}); } else startGame(); };
+if(IS_GUEST) $("btnHeroStart").textContent = "Join the room \u2193";
+$("btnHow").onclick=()=>{ $("howto").scrollIntoView({behavior:"smooth",block:"center"}); };
+$("btnReset").onclick=()=>{ if(IS_GUEST) return; state="lobby"; runners=runners.filter(r=>!r.bot); runners.forEach(r=>{ r.alive=true; r.coins=0; r.hearts=2; r.inv=0; }); lobbyFilled=false; reopenLobby(); lastWinner=null; updateRecordUI(); speedMul=1; document.querySelectorAll("#speedSeg button").forEach(x=>x.classList.toggle("on",x.dataset.sp==="1")); $("btnPause").textContent="⏸ Pause"; broadcastState(true); updateLobbyUI(); renderLB(); timeLeft=120; _hudSec=-1; $("hudTime").textContent="2:00"; $("timerFill").style.width="100%"; $("hudCoins").textContent="0 🪙"; $("hudAlive").textContent="0 / 30"; $("hudLevel").textContent="1 / 3"; scatterCoins(); candles=[]; showOverlay("Ready to run?","New lobby is set up but closed — the QR code and room code stay hidden and the join timer hasn't started. Click Open lobby to reveal the QR code and start the 2-minute join window, then fill the lobby and hit Start.","🔓 Open lobby",null); };
+$("btnPause").onclick=e=>{
+  if(IS_GUEST) return;
+  if(state==="playing"){ state="paused"; e.target.textContent="▶ Resume"; showOverlay("⏸ Paused","The bulls are frozen mid-charge. Ready when you are.","▶ Resume",()=>{ state="playing"; $("btnPause").textContent="⏸ Pause"; broadcastState(true); }); broadcastState(true); }
+  else if(state==="paused"){ state="playing"; e.target.textContent="⏸ Pause"; hideOverlay(); broadcastState(true); }
+};
+$("speedSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  speedMul=+b.dataset.sp;
+  document.querySelectorAll("#speedSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  toast("Game speed "+speedMul+"×");
+});
+const KEYMAP={ArrowUp:{x:0,y:-1},KeyW:{x:0,y:-1},ArrowDown:{x:0,y:1},KeyS:{x:0,y:1},ArrowLeft:{x:-1,y:0},KeyA:{x:-1,y:0},ArrowRight:{x:1,y:0},KeyD:{x:1,y:0}};
+function steer(d){
+  if(IS_GUEST){ sendGuestInput(d); const h=human(); if(h) h.want={...d}; return; }
+  // The host has no runner — hosting only — so there is nothing on
+  // this screen to steer. (human()'s fallback would otherwise have
+  // driven the first bot in the list.)
+}
+window.addEventListener("keydown",e=>{
+  // Typing in a field (runner name, room code, contract address…) is
+  // not steering: WASD/arrows used to drive the runner — and swallow
+  // the keystroke via preventDefault — while a player was mid-type.
+  const t=e.target;
+  if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA" || t.isContentEditable)) return;
+  const d=KEYMAP[e.code]; if(!d) return;
+  e.preventDefault();
+  steer(d);
+});
+document.querySelectorAll(".dpad button").forEach(b=>{
+  const map={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+  const set=e=>{ e.preventDefault(); steer(map[b.dataset.dir]); };
+  b.addEventListener("touchstart",set,{passive:false}); b.addEventListener("mousedown",set); b.addEventListener("pointerdown",set);
+});
+// swipe on canvas
+let swp=null;
+cv.addEventListener("touchstart",e=>{ swp=[e.touches[0].clientX,e.touches[0].clientY]; },{passive:true});
+cv.addEventListener("touchend",e=>{
+  if(!swp) return; const dx=e.changedTouches[0].clientX-swp[0], dy=e.changedTouches[0].clientY-swp[1]; swp=null;
+  if(Math.hypot(dx,dy)<24) return;
+  steer(Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx),y:0} : {x:0,y:Math.sign(dy)});
+},{passive:true});
+
+/* ================= Fuji winner contract ================= */
+const CONTRACT_SOURCE = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/// @title AvalanchePacRun
+/// @notice Records winners of Avalanche Pac Run games on Avalanche Fuji
+///         (chain ID 43113). One result is stored per room code; anyone can
+///         read a result back with getResult(), and every recording emits
+///         a ResultRecorded event.
+contract AvalanchePacRun {
+    address public owner;
+
+    struct Result {
+        string winnerName;
+        uint256 winnerCoins;
+        uint8 playersInFinal;
+        uint256 recordedAt;
+        address recordedBy;
+        bool exists;
+    }
+
+    mapping(string => Result) private _results;
+    string[] private _roomCodes;
+
+    event ResultRecorded(
+        string roomCode,
+        string winnerName,
+        uint256 winnerCoins,
+        uint8 playersInFinal,
+        uint256 recordedAt
+    );
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "AvalanchePacRun: caller is not the owner");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    /// @notice Record the winner of a finished game. Owner only.
+    /// @param roomCode The room the game was played in, e.g. "AVAL-1234".
+    /// @param winnerName Display name of the winning player.
+    /// @param winnerCoins Coins the winner collected across all 3 levels.
+    /// @param playersInFinal How many players reached the final level (max 5).
+    function recordResult(
+        string calldata roomCode,
+        string calldata winnerName,
+        uint256 winnerCoins,
+        uint8 playersInFinal
+    ) external onlyOwner {
+        require(bytes(roomCode).length > 0, "AvalanchePacRun: room code required");
+        require(bytes(winnerName).length > 0, "AvalanchePacRun: winner name required");
+        require(playersInFinal > 0 && playersInFinal <= 5, "AvalanchePacRun: final has 1-5 players");
+
+        if (!_results[roomCode].exists) {
+            _roomCodes.push(roomCode);
+        }
+        _results[roomCode] = Result({
+            winnerName: winnerName,
+            winnerCoins: winnerCoins,
+            playersInFinal: playersInFinal,
+            recordedAt: block.timestamp,
+            recordedBy: msg.sender,
+            exists: true
+        });
+
+        emit ResultRecorded(roomCode, winnerName, winnerCoins, playersInFinal, block.timestamp);
+    }
+
+    /// @notice Read back the recorded result for a room code.
+    /// @return winnerName Winner's display name (empty if none recorded).
+    /// @return winnerCoins Coins the winner collected.
+    /// @return playersInFinal How many players reached the final level.
+    /// @return recordedAt Unix timestamp of when the result was recorded.
+    /// @return recordedBy Address that recorded the result.
+    /// @return exists True if a result has been recorded for this room.
+    function getResult(string calldata roomCode)
+        external
+        view
+        returns (
+            string memory winnerName,
+            uint256 winnerCoins,
+            uint8 playersInFinal,
+            uint256 recordedAt,
+            address recordedBy,
+            bool exists
+        )
+    {
+        Result storage r = _results[roomCode];
+        return (r.winnerName, r.winnerCoins, r.playersInFinal, r.recordedAt, r.recordedBy, r.exists);
+    }
+
+    /// @notice How many rooms have a recorded result.
+    function roomCount() external view returns (uint256) {
+        return _roomCodes.length;
+    }
+
+    /// @notice Hand recording rights to a new owner wallet.
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "AvalanchePacRun: zero address");
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+}
+`;
+$("contractCode").textContent = CONTRACT_SOURCE;
+
+function updateRecordUI(){
+  const el = $("lastResult"); if(!el) return;
+  if(lastWinner){
+    el.innerHTML = "Last winner: <b style='color:var(--ink)'>" + escapeHtml(lastWinner.name) + "</b> — " + lastWinner.coins + " coins · final field of " + lastWinner.players + " · room " + lastWinner.room + ". Ready to record below.";
+  } else {
+    el.textContent = "No finished game yet — play all 3 levels and the winner will appear here, ready to record.";
+  }
+}
+
+$("btnCopyContract").onclick = async () => {
+  try{
+    await navigator.clipboard.writeText(CONTRACT_SOURCE);
+    toast("Contract copied — paste it into Remix.");
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = CONTRACT_SOURCE; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Contract copied — paste it into Remix."); }
+    catch(_){ toast("Copy didn't work here — select the code above and copy it manually."); }
+    ta.remove();
+  }
+};
+$("btnDownloadContract").onclick = () => {
+  const blob = new Blob([CONTRACT_SOURCE], {type: "text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "AvalanchePacRun.sol";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("AvalanchePacRun.sol downloaded.");
+};
+
+function recMsg(html, kind){
+  const m = $("recordMsg");
+  m.hidden = false;
+  m.className = "recmsg " + (kind || "");
+  m.innerHTML = html;
+}
+
+$("btnRecord").onclick = async () => {
+  if(!lastWinner){
+    recMsg("No winner to record yet. Finish a full 3-level game first — when Level 3 ends, the winner's name, coin total and room are captured here automatically, and then this button can record them.", "err");
+    return;
+  }
+  const addr = ($("contractAddress").value || "").trim();
+  if(!addr){
+    recMsg("Paste your deployed contract address above first. Deploy AvalanchePacRun with Remix using the steps in section 2, then copy the address Remix gives you into the box.", "err");
+    return;
+  }
+  if(!/^0x[0-9a-fA-F]{40}$/.test(addr)){
+    recMsg("That doesn't look like a contract address — it should start with 0x and be 42 characters long. Check what you pasted and try again.", "err");
+    return;
+  }
+  if(typeof window.ethereum === "undefined"){
+    recMsg("No wallet was found in this browser, so the transaction can't be sent. Open this page in a browser with the Core or MetaMask extension installed (or in the wallet's own built-in browser), connect a wallet, and try again.", "err");
+    return;
+  }
+  if(typeof ethers === "undefined"){
+    recMsg("The transaction-encoding library didn't load, so the call can't be built. Check your connection, reload the page, and try again.", "err");
+    return;
+  }
+  const btn = $("btnRecord");
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = "⏳ Waiting for your wallet…";
+  try{
+    const accounts = await window.ethereum.request({method: "eth_requestAccounts"});
+    if(!accounts || !accounts.length) throw new Error("No wallet account was shared with the page.");
+    let chainId = await window.ethereum.request({method: "eth_chainId"});
+    if(chainId !== "0xa869"){
+      try{
+        await window.ethereum.request({method: "wallet_switchEthereumChain", params: [{chainId: "0xa869"}]});
+      }catch(sw){
+        if(sw && sw.code === 4902){
+          await window.ethereum.request({method: "wallet_addEthereumChain", params: [{
+            chainId: "0xa869",
+            chainName: "Avalanche Fuji Testnet",
+            nativeCurrency: {name: "Avalanche", symbol: "AVAX", decimals: 18},
+            rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"],
+            blockExplorerUrls: ["https://testnet.snowtrace.io"]
+          }]});
+        } else { throw sw; }
+      }
+      chainId = await window.ethereum.request({method: "eth_chainId"});
+      if(chainId !== "0xa869") throw new Error("Your wallet is still not on Avalanche Fuji (chain ID 43113). Switch networks in the wallet and try again.");
+    }
+    const iface = new ethers.utils.Interface(["function recordResult(string roomCode, string winnerName, uint256 winnerCoins, uint8 playersInFinal)"]);
+    const data = iface.encodeFunctionData("recordResult", [lastWinner.room, lastWinner.name, lastWinner.coins, lastWinner.players]);
+    recMsg("Confirm the transaction in your wallet — it records <b>" + escapeHtml(lastWinner.name) + "</b> (" + lastWinner.coins + " coins, room " + lastWinner.room + ") on Fuji.", "");
+    const txHash = await window.ethereum.request({method: "eth_sendTransaction", params: [{from: accounts[0], to: addr, data: data}]});
+    recMsg("✅ Winner recorded on Avalanche Fuji.<br>Transaction: <a href=\"https://testnet.snowtrace.io/tx/" + txHash + "\" target=\"_blank\" rel=\"noopener\">" + txHash + "</a><br>Open it on Snowtrace to watch it confirm. Reminder: only the contract owner's wallet can record — if this transaction reverts on-chain, you're likely connected with a different wallet than the one that deployed the contract.", "ok");
+  }catch(e){
+    if(e && e.code === 4001){
+      recMsg("Transaction rejected in your wallet — nothing was recorded. Click the button again whenever you're ready.", "err");
+    } else {
+      recMsg("Recording failed: " + escapeHtml((e && e.message) ? e.message : String(e)) + " — check you're on Fuji with the wallet that deployed the contract and a little test AVAX for gas, then try again.", "err");
+    }
+  }finally{
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+};
+
+/* ================= multiplayer (PeerJS, host-authoritative) =================
+   The host browser owns the simulation. Phones open a WebRTC data channel
+   to the host (a free public PeerJS broker only introduces the two sides);
+   guests send direction inputs and render snapshots the host broadcasts
+   at ~12 Hz. No server, no accounts, nothing stored beyond the session. */
+function sanitizeName(v){ return String(v||"Player").replace(/[<>&"']/g,"").trim().slice(0,16) || "Player"; }
+function sanitizeColor(v){
+  if(typeof v==="string" && (COLORS.includes(v) || /^#[0-9a-fA-F]{6}$/.test(v) || /^hsl\(\d{1,3} \d{1,3}% \d{1,3}%\)$/.test(v))) return v;
+  return randomFunColor();
+}
+function sanitizeIcon(v){ return (v===1 || v==="1") ? 1 : (v===0 || v==="0") ? 0 : irand(0,1); }
+function sanitizeBull(v){ for(const p of BULL_GREENS.concat(BULL_REDS)) if(p.body===v) return v; return null; }
+let _snapSeq = 0;
+function buildSnapshot(full){
+  _snapSeq++;
+  // Full snapshot every 20th tick (1 s) or when forced; in between, a
+  // lean delta carries only what moves. Cuts per-phone bandwidth by
+  // ~70% so 29 phones stay smooth on ordinary home Wi-Fi.
+  const isFull = !!full || (_snapSeq % 20 === 1) || state!=="playing";
+  if(!isFull){
+    let ct=""; for(let i=0;i<coins.length;i++) ct += coins[i].taken ? "1" : "0";
+    return {
+      type:"state", delta:true, state:state, levelIdx:levelIdx, timeLeft:Math.round(timeLeft*10)/10,
+      elapsed:Math.round(elapsed*10)/10, lobbyFilled:lobbyFilled, joinLeft:Math.ceil(joinLeft), lobbyLocked:lobbyLocked?1:0, lobbyOpen:lobbyOpen?1:0, lastWinner:lastWinner, finalFieldSize:finalFieldSize,
+      runners:runners.map(r=>[Math.round(r.x*100)/100, Math.round(r.y*100)/100, r.coins, r.alive?1:0, (r.hearts==null?2:r.hearts), r.inv>0?1:0]),
+      candles:candles.map(c=>[Math.round(c.x*100)/100, Math.round(c.y*100)/100, Math.round(c.mouth*100)/100, c.face||-1]),
+      ct:ct
+    };
+  }
+  const snap = {
+    type:"state", state:state, levelIdx:levelIdx, timeLeft:Math.round(timeLeft*10)/10,
+    elapsed:Math.round(elapsed*10)/10, lobbyFilled:lobbyFilled, joinLeft:Math.ceil(joinLeft), lobbyLocked:lobbyLocked?1:0, lobbyOpen:lobbyOpen?1:0,
+    runners:runners.map(r=>({id:r.id, name:r.name, color:r.color, accent:r.accent||"#ffffff", icon:r.icon?1:0, coins:r.coins, alive:r.alive,
+      x:Math.round(r.x*100)/100, y:Math.round(r.y*100)/100, hearts:(r.hearts==null?2:r.hearts),
+      bot:!!r.bot, inv:r.inv>0})),
+    candles:candles.map(c=>({x:Math.round(c.x*100)/100, y:Math.round(c.y*100)/100, mouth:Math.round(c.mouth*100)/100, bull:c.bull||"#E84142", face:c.face||-1})),
+    lastWinner:lastWinner, finalFieldSize:finalFieldSize
+  };
+  /* Coin positions are the bulkiest part of a snapshot and they barely
+     change: send the full list only when forced (level start / refill),
+     otherwise a compact taken-bitmask string. Serialising ~150 coin
+     arrays 12×/s to up to 29 phones was a real host-CPU cost. */
+  if(full || coinsFullNeeded){
+    snap.coins = coins.map(c=>[Math.round(c.x*100)/100, Math.round(c.y*100)/100, c.big?1:0, c.taken?1:0]);
+  } else {
+    let ct=""; for(let i=0;i<coins.length;i++) ct += coins[i].taken ? "1" : "0";
+    snap.ct = ct;
+  }
+  return snap;
+}
+function connBacklogged(conn, essential){
+  if(!conn) return true;
+  const n = conn.bufferSize; // PeerJS chunks queued for this one phone
+  return typeof n==="number" && n > (essential ? 32 : 6);
+}
+let _lastBroadcastAt = 0, _broadcastTimer = null, _broadcastForcePending = false;
+function broadcastNow(force){
+  if(!IS_HOST || !remoteConns.size) return;
+  _lastBroadcastAt = Date.now();
+  const snap = buildSnapshot(!!force);
+  if(snap.coins) coinsFullNeeded = false;
+  /* One snapshot object is shared by every phone, and a phone whose
+     send queue is already backed up skips this frame instead of
+     piling stale frames up behind it — with 29 phones, protecting a
+     slow connection matters more than sending it every delta. */
+  remoteConns.forEach(conn=>{ if(conn && conn.open && !connBacklogged(conn, !!force)){ try{ conn.send(snap); }catch(_){} } });
+}
+function broadcastState(force){
+  if(!IS_HOST || !remoteConns.size) return;
+  if(!force){ broadcastNow(false); return; }
+  /* Forced full broadcasts are coalesced to at most one per 200 ms.
+     Thirty phones joining or changing icons used to force a full
+     snapshot (with the whole coin list) to every other phone on
+     every single event — an O(n²) burst on the host's uplink and
+     CPU. Events inside the window collapse into one full frame. */
+  const wait = 200 - (Date.now() - _lastBroadcastAt);
+  if(wait > 0){
+    _broadcastForcePending = true;
+    if(!_broadcastTimer){
+      _broadcastTimer = setTimeout(()=>{ _broadcastTimer = null; if(_broadcastForcePending){ _broadcastForcePending = false; broadcastNow(true); } }, wait);
+    }
+    return;
+  }
+  broadcastNow(true);
+}
+function hostSend(conn, obj){
+  if(conn && conn.open && !connBacklogged(conn, true)){ try{ conn.send(obj); return true; }catch(_){} }
+  return false;
+}
+
+/* ================= live-connection management =================
+   There is no seat hold and no reconnection state to manage: a phone
+   is in the room only while its WebRTC data channel is demonstrably
+   alive. Every phone sends a one-second heartbeat ping; the host
+   answers with a pong and stamps the last time it heard from that
+   connection. A close, an error, a failed/disconnected peer
+   connection, or four seconds of silence removes the phone at once —
+   from the lobby list or from the running game — and closes its
+   channel. Nothing about the phone is kept for a later reclaim. */
+const MAX_TRANSPORT_CONNS = 36; // 29 possible phone players + a few still tapping Join
+const LINK_TIMEOUT_MS = 4000;
+const PENDING_JOIN_MS = 120000;
+const pendingConns = new Set();
+function sendWelcome(conn, spectator){
+  // The welcome IS the join acknowledgement, and it carries the full
+  // baseline snapshot in the same message. A phone does not count
+  // itself as joined on a bare channel opening or a bare welcome:
+  // it only lights up "You're in" when this combined message lands,
+  // so a QR join is either complete or visibly still retrying.
+  const snap = buildSnapshot(true);
+  return hostSend(conn, {type:"welcome", playerId: spectator ? null : conn.peer, room:roomCode, spectator:!!spectator, snapshot:snap});
+}
+function rejectJoin(conn, type){
+  pendingConns.delete(conn);
+  hostSend(conn, {type:type, room:roomCode});
+  /* 700 ms before the channel closes: on a slow phone link 250 ms
+     wasn't always enough for the reason ("locked" / "full" /
+     "not open") to flush, and the player got a generic drop
+     message instead of the explanation. */
+  setTimeout(()=>{ try{ conn.close(); }catch(_){} }, 700);
+}
+function watchHostPeerConnection(conn){
+  const pc = conn && conn.peerConnection;
+  if(!pc || conn._pcWatched) return;
+  conn._pcWatched = true;
+  const check = ()=>{
+    const st = pc.connectionState || pc.iceConnectionState;
+    if(st==="disconnected" || st==="failed" || st==="closed") handleRemoteGone(conn, {reason:"connection-lost"});
+  };
+  if(typeof pc.addEventListener==="function"){
+    pc.addEventListener("connectionstatechange", check);
+    pc.addEventListener("iceconnectionstatechange", check);
+  }
+}
+function handleRemoteGone(conn, options){
+  const opts = options || {};
+  if(!conn || conn._gone) return false;
+  conn._gone = true;
+  pendingConns.delete(conn);
+  const wasRemote = remoteConns.get(conn.peer)===conn;
+  if(wasRemote) remoteConns.delete(conn.peer);
+  let removed = null;
+  if(wasRemote){
+    const idx = runners.findIndex(r=>r.id===conn.peer && r.isRemote);
+    if(idx>=0){ removed = runners[idx]; runners.splice(idx,1); }
+  }
+  if(opts.reason==="timeout" && conn.open) hostSend(conn, {type:"kicked", reason:"connection-lost", room:roomCode});
+  if(conn.open){ try{ conn.close(); }catch(_){} }
+  if(removed){
+    toast("📴 " + removed.name + " lost connection — removed immediately");
+    updateLobbyUI(); renderLB();
+    if(!opts.deferBroadcast) broadcastNow(true); // roster changed: every phone needs a fresh baseline, not a delta
+  }
+  return !!removed;
+}
+function hostLinkSweep(){
+  if(!IS_HOST) return;
+  const now = Date.now();
+  let removedAny = false;
+  const all = [];
+  pendingConns.forEach(c=>all.push(c));
+  remoteConns.forEach(c=>all.push(c));
+  all.forEach(conn=>{
+    if(!conn || conn._gone) return;
+    if(!conn.open){
+      if(now-(conn._createdAt||now) > 15000) handleRemoteGone(conn, {deferBroadcast:true});
+      return;
+    }
+    const last = conn._lastSeen || conn._openedAt || now;
+    /* The pending deadline only reaps channels that have ALSO gone
+       silent. A phone that scanned in and is still picking its name
+       and colours pings every second — reaping it at 120 s purely
+       for not having tapped Join yet killed live players mid-signup.
+       Genuinely dead channels are already caught by the silence rule. */
+    const pendingExpired = pendingConns.has(conn) && now > (conn._pendingDeadline || Infinity) && now-last > LINK_TIMEOUT_MS;
+    if(now-last > LINK_TIMEOUT_MS || pendingExpired){
+      if(handleRemoteGone(conn, {reason:"timeout", deferBroadcast:true})) removedAny = true;
+    }
+  });
+  if(removedAny) broadcastNow(true);
+}
+function handleJoin(conn, data){
+  if(conn._capacityRejected){ rejectJoin(conn, "full"); return; }
+  const name = sanitizeName(data && data.name);
+  const color = sanitizeColor(data && data.color);
+  const accent = sanitizeColor(data && data.accent);
+  const icon = sanitizeIcon(data && data.icon);
+  const pid = conn.peer;
+  /* A repeated join on the SAME live channel is the guest's retry
+     until its welcome lands — answer it with a fresh welcome, never
+     a second runner. A join on any other channel is a new phone:
+     dropped phones were already removed, so there is no held seat
+     for it to reclaim and no IP matching anywhere in this path. */
+  let existing = runners.find(r=>r.id===pid);
+  if(existing && remoteConns.get(pid)===conn){
+    existing.name=name; existing.color=color; existing.accent=accent; existing.icon=icon;
+    conn._playerId=pid; conn._spectator=false;
+    sendWelcome(conn, !existing.alive && state==="playing");
+    updateLobbyUI(); renderLB(); broadcastState(true);
+    return;
+  }
+  if(remoteConns.get(pid)===conn && conn._spectator){
+    conn._pendingProfile={name:name, color:color, accent:accent, icon:icon};
+    sendWelcome(conn, true);
+    return;
+  }
+  if(!lobbyOpen){
+    // The host hasn't clicked Open lobby yet: the QR code and room
+    // code were never shown, so nobody can legitimately be joining
+    // yet. Anyone who somehow has the link early is told to wait.
+    rejectJoin(conn, "notopen");
+    return;
+  }
+  if(lobbyLocked){
+    // The join window closed — either the 2 minutes ran out or the
+    // host already pressed Start. Anyone holding the code who
+    // didn't join in time is locked out and told so plainly.
+    rejectJoin(conn, "locked");
+    return;
+  }
+  if(state!=="lobby"){
+    // Game already running and the room somehow isn't locked:
+    // spectate now, play from the next lobby.
+    pendingConns.delete(conn);
+    conn._playerId=null; conn._spectator=true; conn._pendingProfile={name:name, color:color, accent:accent, icon:icon}; remoteConns.set(pid, conn);
+    sendWelcome(conn, true);
+    return;
+  }
+  if(runners.length>=30){
+    const bi = runners.findIndex(r=>r.bot);
+    if(bi<0){ rejectJoin(conn, "full"); return; }
+    runners.splice(bi,1); // a real phone takes a CPU seat
+  }
+  const r = {id:pid, name:name, color:color, accent:accent, icon:icon, coins:0, alive:true, you:false, bot:false, isRemote:true,
+    x:9.5, y:11.5, dir:{x:0,y:0}, want:{x:0,y:0}, speed:4.4, inv:0, hearts:2, think:0, skill:1};
+  // Spawn on a tile centre (see startLevel: off-centre spawns froze
+  // runners in place).
+  let g=0, tx=irand(1,COLS-2), ty=irand(1,ROWS-2);
+  while(isWall(tx,ty) && g++<40){ tx=irand(1,COLS-2); ty=irand(1,ROWS-2); }
+  r.x=tx+.5; r.y=ty+.5;
+  runners.push(r);
+  pendingConns.delete(conn);
+  conn._playerId=pid; conn._spectator=false; remoteConns.set(pid, conn);
+  sendWelcome(conn, false); // welcome + full baseline in one message: the join is complete only when this lands
+  toast("📱 " + name + " joined the room (" + runners.filter(x=>!x.bot).length + " real players)");
+  updateLobbyUI(); renderLB(); broadcastState(true);
+}
+function handleHostConnection(conn){
+  conn._createdAt = Date.now(); conn._openedAt = 0; conn._lastSeen = 0;
+  conn._playerId = null; conn._spectator = false; conn._pendingProfile = null;
+  pendingConns.add(conn);
+  watchHostPeerConnection(conn);
+  conn.on("open", ()=>{
+    conn._openedAt = Date.now(); conn._lastSeen = Date.now();
+    conn._pendingDeadline = Date.now() + PENDING_JOIN_MS;
+    watchHostPeerConnection(conn);
+    /* Cap the channels the host will hold open. Beyond the game's
+       29 phone seats, a few extra channels cover phones that have
+       scanned in and are still tapping Join; anything past that is
+       told the room is full instead of queueing on the host. */
+    if(pendingConns.size + remoteConns.size > MAX_TRANSPORT_CONNS){
+      conn._capacityRejected = true;
+      hostSend(conn, {type:"full", room:roomCode});
+      setTimeout(()=>handleRemoteGone(conn), 700); // let the "full" reason flush first (see rejectJoin)
+    }
+  });
+  conn.on("data", data=>{
+    conn._lastSeen = Date.now(); // ANY traffic proves the link is alive
+    if(!data || typeof data!=="object" || conn._gone) return;
+    if(data.type==="ping"){ hostSend(conn, {type:"pong", seq:data.seq||0}); }
+    else if(data.type==="join"){ handleJoin(conn, data); }
+    else if(data.type==="input"){
+      const r = runners.find(x=>x.id===conn._playerId);
+      const d = data.dir;
+      if(r && r.alive && d && [-1,0,1].includes(d.x) && [-1,0,1].includes(d.y) && (d.x||d.y)) r.want={x:d.x, y:d.y};
+    }
+    else if(data.type==="profile"){
+      const r = runners.find(x=>x.id===conn._playerId);
+      if(r){ r.name=sanitizeName(data.name); r.color=sanitizeColor(data.color); r.accent=sanitizeColor(data.accent); r.icon=sanitizeIcon(data.icon); renderLB(); broadcastState(true); }
+      else if(conn._spectator){ conn._pendingProfile={name:sanitizeName(data.name), color:sanitizeColor(data.color), accent:sanitizeColor(data.accent), icon:sanitizeIcon(data.icon)}; }
+    }
+  });
+  conn.on("close", ()=>handleRemoteGone(conn));
+  conn.on("error", ()=>handleRemoteGone(conn));
+}
+/* PeerJS options: the free public PeerJS cloud broker introduces the
+   phones to this host; the extra STUN servers help phones on strict
+   home/mobile NATs punch a direct connection through. */
+const PEER_OPTS = { debug:0, config:{ iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"},
+  {urls:"stun:stun2.l.google.com:19302"},
+  {urls:"stun:stun3.l.google.com:19302"},
+  {urls:"stun:stun4.l.google.com:19302"},
+  {urls:"stun:global.stun.twilio.com:3478"},
+  {urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject"}
+], iceCandidatePoolSize: 10 }};
+// Warm the broker socket early so the first QR scan doesn't pay DNS+TLS.
+try{ fetch("https://0.peerjs.com/peers", {mode:"no-cors", cache:"no-store"}).catch(()=>{}); }catch(_){}
+let netRetryAction = null;
+function wireNetRetry(){
+  const b = $("btnRetryNet");
+  if(b && netRetryAction) b.onclick = netRetryAction;
+}
+const RETRY_BTN = ' <button class="btn small" id="btnRetryNet" type="button" style="margin-left:6px">↻ Retry the room link</button>';
+let hostPeerAttempts = 0, hostRetryT = null, hostLastErr = "", hostIdClashes = 0;
+function initHostPeer(){
+  /* Solo mode used to trigger far too easily: one failed CDN download
+     or one unanswered relay handshake and hosting was gone for the
+     whole session. Now the library loads from several CDNs (loadLib)
+     and the relay connection retries with backoff (tryHostPeer /
+     scheduleHostRetry). Solo is only the last resort, and even then a
+     retry button stays on screen. Start never waits on any of this. */
+  setNetStatus("wait","Connecting","Loading the multiplayer library and setting up the room link… the demo runs meanwhile — open the lobby when you're ready.");
+  whenLib("Peer", ok=>{
+    if(!ok){
+      // Don't strand the room: keep re-trying the library load in the
+      // background (each pass walks all three CDNs again).
+      netRetryAction = ()=>{ libState.Peer=null; libWaiters.Peer=[]; loadLib("Peer"); initHostPeer(); };
+      setNetStatus("wait","Retrying library","The multiplayer library didn’t load yet — retrying automatically from backup sources. The demo runs meanwhile — open the lobby when you're ready." + RETRY_BTN);
+      wireNetRetry();
+      setTimeout(()=>{ if(netMode!=="host" && libState.Peer===false){ libState.Peer=null; libWaiters.Peer=[]; loadLib("Peer"); initHostPeer(); } }, 6000);
+      return;
+    }
+    tryHostPeer();
+  });
+}
+function tryHostPeer(){
+  if(netMode==="host") return;
+  hostPeerAttempts++;
+  setNetStatus("wait","Connecting","Setting up the room link… (attempt " + hostPeerAttempts + ") — phones can join the moment this connects. The demo runs meanwhile — open the lobby when you're ready.");
+  let p = null, settled = false, wd = null;
+  const fail = errType=>{
+    if(settled) return; settled = true;
+    if(wd) clearTimeout(wd);
+    hostLastErr = errType || "";
+    try{ if(p) p.destroy(); }catch(_){}
+    if(peer===p) peer = null;
+    /* unavailable-id from a just-closed own tab clears within a
+       retry or two. Three in a row means another live game holds
+       this code — roll a fresh one (see regenerateRoomCode) or
+       this host could never open its room. */
+    if(errType==="unavailable-id"){
+      hostIdClashes++;
+      if(hostIdClashes>=3){ hostIdClashes = 0; regenerateRoomCode(); }
+    } else if(errType){ hostIdClashes = 0; }
+    scheduleHostRetry();
+  };
+  try{ p = new Peer(peerIdForRoom(roomCode), PEER_OPTS); }
+  catch(e){ fail("exception"); return; }
+  peer = p;
+  /* A wedged handshake (socket accepted but never answered) fires
+     neither "open" nor "error", so a watchdog bounds every attempt. */
+  wd = setTimeout(()=>fail("timeout"), 12000);
+  p.on("open", ()=>{
+    if(settled) return; settled = true; clearTimeout(wd);
+    hostPeerAttempts = 0; hostLastErr = ""; hostIdClashes = 0; netMode = "host";
+    if(openLobbyRequested && !lobbyOpen && !lobbyLocked){ openLobby(); return; }
+    if(!lobbyOpen && !lobbyLocked) setNetStatus("wait","Lobby not open","Room link is live, but the lobby isn't open yet — the QR code and room code are hidden and the join timer hasn't started. Click <b>Open lobby</b> in the Join panel when you're ready for players.");
+    else if(lobbyLocked) setNetStatus("host","Hosting · locked","Room <b class=\"mono\">" + roomCode + "</b> is locked — the join window closed, the QR code is gone and no new players can get in. Everyone in the lobby stays in. <b>Keep this tab open</b> and press Start game when you're ready.");
+    else setNetStatus("host","Hosting · live","Room <b class=\"mono\">" + roomCode + "</b> is open. Friends scan the QR code, pick a name and icon on their phone, and tap Join room — a phone is in only when its screen says “You're in” and it appears here. <b>Keep this tab open</b>: your browser runs the game for everyone.");
+  });
+  p.on("connection", handleHostConnection);
+  p.on("disconnected", ()=>{ if(peer===p && !p.destroyed){ try{ p.reconnect(); }catch(_){} } });
+  p.on("error", err=>{
+    const t = (err && err.type) || "";
+    if(t==="browser-incompatible"){
+      if(settled) return; settled = true; clearTimeout(wd);
+      netMode = "solo";
+      setNetStatus("err","Browser can’t host","This browser doesn’t support peer-to-peer connections, so phones can’t join from it. Try Chrome, Edge, Firefox or Safari. You can still play solo with CPU runners.");
+      return;
+    }
+    if(t==="network" || t==="server-error" || t==="socket-error" || t==="socket-closed" || t==="unavailable-id"){
+      /* unavailable-id usually means a just-closed tab's registration
+         hasn't expired on the relay yet — retrying clears it. */
+      fail(t);
+    }
+  });
+}
+function scheduleHostRetry(){
+  if(netMode==="host") return;
+  // Never give up: the room link retries forever in the background
+  // (backoff capped at 8 s) so a flaky relay moment can never strand
+  // the room in Solo for the session. The game stays playable solo
+  // while it heals, and the moment the link lands, phones can join —
+  // even mid-lobby or mid-game (as spectators, then runners next game).
+  netRetryAction = ()=>{ hostPeerAttempts = 0; hostLastErr = ""; clearTimeout(hostRetryT); tryHostPeer(); };
+  const delay = Math.min(1200 * Math.pow(1.5, Math.min(hostPeerAttempts-1, 6)), 8000);
+  const why = hostLastErr==="unavailable-id" ? "Room code not free on the relay yet (a just-closed tab, or another game using it — a fresh code is rolled automatically if it stays taken) — " : "The room relay didn’t answer — ";
+  setNetStatus("wait","Auto-reconnecting", why + "retrying automatically in " + Math.max(1, Math.round(delay/1000)) + "s (attempt " + (hostPeerAttempts+1) + ", keeps trying until it connects). The demo runs meanwhile — open the lobby when you're ready." + RETRY_BTN);
+  wireNetRetry();
+  clearTimeout(hostRetryT);
+  hostRetryT = setTimeout(tryHostPeer, delay);
+}
+
+/* ---------- guest side ---------- */
+/* A joined phone proves the link is alive with a one-second ping;
+   the host's pongs and state snapshots prove the way back. Four
+   seconds of silence — or a close, an error, an offline event, or a
+   disconnected peer connection — and this phone considers itself
+   out, exactly as the host does. It never rejoins by itself: no
+   held seat, no runner waiting for it, no automatic way back in. */
+let lastHostSeen = 0, guestPingSeq = 0, guestHeartbeatTimer = null;
+function stopGuestHeartbeat(){
+  if(guestHeartbeatTimer){ clearInterval(guestHeartbeatTimer); guestHeartbeatTimer = null; }
+}
+function startGuestHeartbeat(conn){
+  stopGuestHeartbeat();
+  lastHostSeen = Date.now();
+  const sendPing = ()=>{
+    if(hostConn!==conn || !conn.open || guestKicked) return;
+    try{ conn.send({type:"ping", seq:++guestPingSeq}); }catch(_){}
+  };
+  sendPing();
+  guestHeartbeatTimer = setInterval(sendPing, 1000);
+}
+function guestLinkCheck(){
+  if(!IS_GUEST || guestKicked || !guestJoined) return;
+  if(!hostConn || !hostConn.open){ declareGuestKicked("The connection to the host closed."); return; }
+  if(Date.now()-lastHostSeen > LINK_TIMEOUT_MS) declareGuestKicked("The host stopped answering — this phone's connection is gone.");
+}
+function declareGuestKicked(message){
+  if(!IS_GUEST || guestKicked) return;
+  const wasJoined = guestJoined || guestSpectator;
+  guestKicked = true; guestJoined = false; guestSpectator = false; guestJoining = false;
+  padLive(false, "Your controls — rejoin to steer again");
+  clearTimeout(joinAckTimer); stopGuestHeartbeat();
+  if(_guestInputTimer){ clearInterval(_guestInputTimer); _guestInputTimer = null; }
+  _lastGuestDir = null;
+  const conn = hostConn; hostConn = null; guestTransportReady = false;
+  if(conn){ try{ conn.close(); }catch(_){} }
+  const b = $("btnJoinRoom");
+  if(b){ b.disabled = false; b.textContent = wasJoined ? "Join again as a new player" : "Join room"; }
+  setNetStatus("err","Connection lost — you're out", escapeHtml(message) + " You have been <b>removed from the room</b>: no seat is held and this phone will <b>not</b> rejoin automatically. If the lobby is still open you can tap Join again as a new player; if it has locked or the game has started, wait for the next lobby.");
+  $("guestControlHint").textContent = "Connection lost — you were removed. No seat is held.";
+  showOverlay("📴 Connection lost — you're out", message + " You were removed from room " + roomCode + " immediately — no seat is held, and this phone won't rejoin by itself.", "Got it", ()=>hideOverlay());
+}
+function handleGuestConnClosed(conn){
+  if(hostConn!==conn) return;
+  stopGuestHeartbeat();
+  hostConn = null; guestTransportReady = false;
+  clearTimeout(joinAckTimer);
+  if(conn._terminal){ guestJoining = false; return; } // full / locked / not-open already explained itself
+  if(guestJoined || guestSpectator){ declareGuestKicked("The connection to the host dropped."); return; }
+  const wasJoining = guestJoining; guestJoining = false;
+  const b = $("btnJoinRoom");
+  if(b){ b.disabled = false; b.textContent = "Join room"; }
+  if(wasJoining) setNetStatus("err","Connection dropped","The connection to the host dropped before your join was confirmed, so you are not in the room. Tap <b>Join room</b> to connect again.");
+  else setNetStatus("wait","Host connection closed","The connection to the host closed before you joined. Tap <b>Join room</b> to connect again — the host tab must stay open.");
+}
+function watchGuestPeerConnection(conn){
+  const pc = conn && conn.peerConnection;
+  if(!pc || conn._pcWatched) return;
+  conn._pcWatched = true;
+  const check = ()=>{
+    const st = pc.connectionState || pc.iceConnectionState;
+    if(st==="disconnected" || st==="failed" || st==="closed") handleGuestConnClosed(conn);
+  };
+  if(typeof pc.addEventListener==="function"){
+    pc.addEventListener("connectionstatechange", check);
+    pc.addEventListener("iceconnectionstatechange", check);
+  }
+}
+let _lastGuestDir = null, _guestInputTimer = null;
+function sendGuestInput(d){
+  if(guestKicked || !guestJoined) return;
+  _lastGuestDir = {x:d.x, y:d.y};
+  if(hostConn && hostConn.open){ try{ hostConn.send({type:"input", dir:{x:d.x, y:d.y}}); }catch(_){} }
+  // Heartbeat: re-send the current direction every 150 ms while playing
+  // so one dropped packet can never leave a runner driving into a wall.
+  if(!_guestInputTimer){
+    _guestInputTimer = setInterval(()=>{
+      if(state!=="playing" || !_lastGuestDir || !guestJoined || guestKicked) return;
+      if(hostConn && hostConn.open){ try{ hostConn.send({type:"input", dir:{x:_lastGuestDir.x, y:_lastGuestDir.y}}); }catch(_){} }
+    }, 150);
+  }
+}
+let joinAckTimer = null, joinAckTries = 0;
+function sendJoinMsg(name){
+  // The join is re-sent until the host's welcome — carrying the full
+  // baseline snapshot — acknowledges it. The old code sent it exactly
+  // once, the moment the channel fired "open": on iPhones that first
+  // message can be lost in the channel-setup race, and because the
+  // channel HAD opened, the old no-host timeout stayed silent too.
+  // Retrying until acknowledged makes the join self-confirming.
+  if(!hostConn || !hostConn.open || guestKicked) return;
+  try{ hostConn.send({type:"join", name:name, color:myColor, accent:myAccent, icon:myIcon}); }catch(_){}
+  joinAckTries++;
+  clearTimeout(joinAckTimer);
+  joinAckTimer = setTimeout(()=>{
+    if(guestJoined || !hostConn || !hostConn.open || guestKicked) return;
+    if(joinAckTries < 5){ sendJoinMsg(name); return; }
+    guestJoining = false;
+    setNetStatus("err","Host not answering","The connection opened but the host never confirmed your join with the game state, so you are <b>not</b> in the room. Make sure the host's tab is open and in front, then tap Join room to try again.");
+    const b=$("btnJoinRoom"); if(b){ b.disabled=false; b.textContent="Join room"; }
+  }, 3000);
+}
+function createHostConnection(joinName){
+  if(!peer || !peer.id){ toast("Still connecting to the relay… try again in a second."); return null; }
+  if(hostConn){ const old = hostConn; hostConn = null; try{ old.close(); }catch(_){} }
+  stopGuestHeartbeat();
+  clearTimeout(joinAckTimer); joinAckTries = 0;
+  guestTransportReady = false; guestJoining = !!joinName;
+  let conn = null;
+  try{ conn = peer.connect(peerIdForRoom(roomCode), {reliable:true}); }
+  catch(e){
+    guestJoining = false;
+    setNetStatus("err","Connection failed","This phone couldn't open a connection to the host. Check its internet, then tap <b>Join room</b> to try again.");
+    const b=$("btnJoinRoom"); if(b){ b.disabled=false; b.textContent="Join room"; }
+    return null;
+  }
+  if(!conn){
+    // PeerJS hands back no connection at all when its broker socket
+    // is down — without this guard the next line threw and the Join
+    // button stayed stuck on "Joining…" for the whole session.
+    guestJoining = false;
+    setNetStatus("err","Connection failed","This phone couldn't open a connection to the host. Check its internet, then tap <b>Join room</b> to try again.");
+    const b=$("btnJoinRoom"); if(b){ b.disabled=false; b.textContent="Join room"; }
+    return null;
+  }
+  conn._createdAt = Date.now(); conn._joinName = joinName || null;
+  hostConn = conn;
+  watchGuestPeerConnection(conn);
+  conn.on("open", ()=>{
+    if(hostConn!==conn) return;
+    guestTransportReady = true; lastHostSeen = Date.now();
+    watchGuestPeerConnection(conn);
+    startGuestHeartbeat(conn);
+    if(conn._joinName){
+      const name = conn._joinName; conn._joinName = null;
+      joinAckTries = 0; sendJoinMsg(name);
+    } else {
+      setNetStatus("wait","Connected to host","This phone is connected to the host of room <b class=\"mono\">" + roomCode + "</b>. Pick your name and icon, then tap <b>Join room</b> — you're in only when this screen says “You're in”.");
+      const b=$("btnJoinRoom"); if(b && !guestJoined){ b.disabled=false; b.textContent="Join room"; }
+    }
+  });
+  conn.on("data", data=>{
+    if(hostConn!==conn) return;
+    lastHostSeen = Date.now(); // pongs and snapshots both prove the host is alive
+    if(data && data.type==="pong") return;
+    handleHostData(data);
+  });
+  conn.on("close", ()=>handleGuestConnClosed(conn));
+  conn.on("error", ()=>handleGuestConnClosed(conn));
+  setTimeout(()=>{
+    if(hostConn===conn && !conn.open && !guestJoined){
+      /* Clear guestJoining here: leaving it set dead-ended the
+         self-healing watchdog, whose stale-connection recovery
+         (preconnectHost) refuses to run mid-join — the phone sat
+         in limbo until a human happened to tap Join again. With
+         it cleared, the watchdog closes this dead channel and
+         rebuilds the transport (keeping any pending join) by
+         itself. */
+      guestJoining = false;
+      setNetStatus("err","Host not answering","This phone reached the relay but the host of room <b class=\"mono\">" + roomCode + "</b> didn't open a connection. Ask the host to keep their tab open and show the QR code, then tap Join room.");
+      const b=$("btnJoinRoom"); if(b && !guestJoined){ b.disabled=false; b.textContent="Join room"; }
+    }
+  }, 10000);
+  return conn;
+}
+function preconnectHost(){
+  // Scanning the QR code establishes the real data channel to the
+  // host straight away — not just this page — so a dead host or a
+  // blocked connection shows itself before the player has picked a
+  // name, not after they've tapped Join and waited out a timeout.
+  if(!IS_GUEST || guestJoined || guestKicked || guestJoining || hostConn) return;
+  createHostConnection(null);
+}
+function guestJoinRoom(){
+  const name = sanitizeName(($("nameInput").value||"").trim() || "Player");
+  $("nameInput").value = name;
+  if(!peer || !peer.id){
+    if(!peer || peer.destroyed){ guestKicked = false; initGuestPeer(); }
+    toast("Still connecting to the relay… try again in a second.");
+    return;
+  }
+  // A deliberate tap after a kick is a fresh join attempt as a new
+  // player — it never restores the runner that was removed.
+  guestKicked = false;
+  clearTimeout(joinAckTimer); joinAckTries = 0; guestJoined = false; guestSpectator = false;
+  setNetStatus("wait","Joining","Joining room <b class=\"mono\">" + roomCode + "</b>… you're in when the host confirms with the full game state and this screen says “You're in”.");
+  const btn=$("btnJoinRoom"); if(btn){ btn.disabled=true; btn.textContent="Joining…"; }
+  if(hostConn && hostConn.open){ guestJoining = true; sendJoinMsg(name); return; }
+  if(hostConn && !hostConn.open){
+    if(Date.now()-(hostConn._createdAt||0) > 10000){ createHostConnection(name); return; }
+    hostConn._joinName = name; guestJoining = true; // the open handler sends the join the moment the channel lands
+    return;
+  }
+  createHostConnection(name);
+}
+/* The control pad's live state: the moment the host confirms a join,
+   the pad lights up (red rims + red label) so the player can see their
+   steering is armed; spectating or being kicked turns it back off. */
+function padLive(on, label){
+  document.body.classList.toggle("guest-in", !!on);
+  const pl=$("padLabel"); if(pl && label) pl.textContent=label;
+}
+function handleHostData(data){
+  if(!data || typeof data!=="object") return;
+  if(data.type==="pong") return;
+  if(data.type==="kicked"){ declareGuestKicked("The host closed this phone's connection after it stopped answering."); return; }
+  if(data.type==="welcome"){
+    if(!data.snapshot || typeof data.snapshot!=="object"){
+      // A welcome without the baseline snapshot is not a complete
+      // join — keep the retry loop alive until the combined
+      // welcome + full state message lands.
+      setNetStatus("wait","Joining","The host answered but the full game state hasn't arrived yet — still confirming your join…");
+      sendJoinMsg(sanitizeName(($("nameInput").value||"").trim() || "Player"));
+      return;
+    }
+    clearTimeout(joinAckTimer); // join acknowledged with its baseline — stop re-sending it
+    guestJoining = false; guestKicked = false; hasJoinedOnce = true;
+    const btn=$("btnJoinRoom");
+    if(data.spectator){
+      guestSpectator=true; guestJoined=true; myId="__spectator__";
+      padLive(false, "You're spectating — the pad goes live when you play");
+      applySnapshot(data.snapshot);
+      if(btn){ btn.disabled=true; btn.textContent="Spectating · you’ll play next lobby"; }
+      setNetStatus("guest","Spectating","A game is already running in room <b class=\"mono\">" + roomCode + "</b>, so you’re watching this one. You’ll be a runner from the next lobby — keep this page open and stay connected: if this phone drops, it is removed and does not come back by itself.");
+      showOverlay("👀 Spectating this game","The run in room " + roomCode + " already started, so you’re watching it live. Stay on this page and stay connected — when the host opens a new lobby you can join as a runner.","Watching…", null);
+      $("guestControlHint").textContent = "You’re spectating this game. The next lobby is yours to join.";
+      return;
+    }
+    myId=data.playerId; guestJoined=true; guestSpectator=false;
+    padLive(true, "Steer your runner — the pad is live!");
+    prevMyAlive=true; prevMyHearts=2;
+    applySnapshot(data.snapshot); // the baseline that completes the join
+    if(btn){ btn.disabled=true; btn.textContent="✓ You’re in · waiting for the host to start"; }
+    setNetStatus("guest","You’re in","Connected to room <b class=\"mono\">" + roomCode + "</b> as <b>" + escapeHtml(sanitizeName(($("nameInput").value||"").trim()||"Player")) + "</b> — the host confirmed your join with the live game state. The host starts the game; keep this phone online and on this page, because a dropped connection removes you immediately.");
+    $("guestControlHint").textContent = "You’re in! The big pad right under the maze is live — steer with it, or swipe, once the host starts.";
+    showOverlay("✅ You’re in!","You joined room " + roomCode + " — the host confirmed it with the live game state. The host starts the game: eat coins, dodge the charging bulls, and finish each level in the advancing places. Stay connected: if this phone drops, you're out.","Waiting for host…", null);
+    return;
+  }
+  if(data.type==="full"){
+    clearTimeout(joinAckTimer); guestJoining=false; if(hostConn) hostConn._terminal=true;
+    setNetStatus("err","Room full","Room <b class=\"mono\">" + roomCode + "</b> already has 30 runners. Ask the host for a new room.");
+    const btn=$("btnJoinRoom"); if(btn){ btn.disabled=false; btn.textContent="Join room"; }
+    return;
+  }
+  if(data.type==="locked"){
+    clearTimeout(joinAckTimer); guestJoining=false; if(hostConn) hostConn._terminal=true;
+    guestJoined=false;
+    setNetStatus("err","Lobby locked","The 2-minute join window for room <b class=\"mono\">" + roomCode + "</b> closed before you got in, so this room is locked. Ask the host to press New lobby and show a fresh QR code — then join inside the window.");
+    const btn=$("btnJoinRoom"); if(btn){ btn.disabled=false; btn.textContent="Join room"; }
+    showOverlay("🔒 Too late — this room is locked","The join window for room " + roomCode + " closed and the lobby is locked, so you can't get into this game. If the host opens a new lobby, scan the fresh QR code and join within 2 minutes.","Got it", null);
+    return;
+  }
+  if(data.type==="notopen"){
+    clearTimeout(joinAckTimer); guestJoining=false; if(hostConn) hostConn._terminal=true;
+    guestJoined=false;
+    setNetStatus("err","Lobby not open yet","The host of room <b class=\"mono\">" + roomCode + "</b> hasn't opened the lobby yet — the QR code isn't live and the join timer hasn't started. Wait for the host to click Open lobby, then tap Join room.");
+    const btn=$("btnJoinRoom"); if(btn){ btn.disabled=false; btn.textContent="Join room"; }
+    showOverlay("⏳ Lobby not open yet","The host hasn't clicked Open lobby for room " + roomCode + " yet, so the room isn't taking players. Once they open it, you'll have the full 2 minutes to join.","Got it", null);
+    return;
+  }
+  if(data.type==="state") applySnapshot(data);
+}
+const _prevPos = new Map();
+/* Guest half of the join window: the host's snapshots carry the
+   countdown and the lock, so a phone in the lobby watches the same
+   2:00 run down — and sees the moment the room shuts. */
+function applyJoinSnap(snap){
+  const wasLocked = lobbyLocked;
+  if(typeof snap.joinLeft==="number" && isFinite(snap.joinLeft)) joinLeft = Math.max(0, snap.joinLeft);
+  if(snap.lobbyLocked!=null) lobbyLocked = !!snap.lobbyLocked;
+  if(snap.lobbyOpen!=null) lobbyOpen = !!snap.lobbyOpen;
+  updateJoinUI();
+  if(lobbyLocked && !wasLocked && guestJoined && !guestSpectator && state==="lobby"){
+    showOverlay("🔒 Lobby locked","The join window closed — you're in, and nobody else can join. The host starts the game when ready.","Waiting for host…", null);
+  }
+}
+let _snapLbT = 0;
+function applySnapshot(snap){
+  const prevState = state;
+  // Delta without a matching baseline (e.g. this phone just joined and
+  // hasn't seen a full frame yet, or the bull pack changed size):
+  // ignore it — a full snapshot follows within a second. Parsing a
+  // delta as a full frame would corrupt names/colours/positions.
+  if(snap.delta && !(Array.isArray(snap.runners) && runners.length===snap.runners.length && runners.length && Array.isArray(snap.candles) && candles.length===snap.candles.length)) return;
+  // Delta snapshot: patch positions/scores onto the runners we already
+  // have (order is stable — the host never reorders mid-level).
+  if(snap.delta && Array.isArray(snap.runners) && runners.length===snap.runners.length && runners.length){
+    state = snap.state; levelIdx = snap.levelIdx; timeLeft = snap.timeLeft; elapsed = snap.elapsed || elapsed;
+    lobbyFilled = !!snap.lobbyFilled; applyJoinSnap(snap); lastWinner = snap.lastWinner; finalFieldSize = snap.finalFieldSize || 5;
+    snap.runners.forEach((a,i)=>{ const r=runners[i]; if(!r||!Array.isArray(a)) return; r._tx=Number(a[0])||0; r._ty=Number(a[1])||0; if(r.x==null){ r.x=r._tx; r.y=r._ty; } r.coins=Number(a[2])||0; r.alive=!!a[3]; r.hearts=Number(a[4]==null?2:a[4]); r.inv=a[5]?0.2:0; });
+    (snap.candles||[]).forEach((a,i)=>{ const c=candles[i]; if(!c||!Array.isArray(a)) return; c._tx=Number(a[0])||0; c._ty=Number(a[1])||0; if(c.x==null){ c.x=c._tx; c.y=c._ty; } c.mouth=Number(a[2])||0; c.face=a[3]===1?1:-1; });
+    if(typeof snap.ct==="string" && coins.length===snap.ct.length){ for(let i=0;i<coins.length;i++) coins[i].taken = snap.ct.charCodeAt(i)===49; }
+    const Ld = LEVELS[levelIdx] || LEVELS[0];
+    $("hudLevel").textContent = Ld.n + " / 3";
+    $("hudTime").textContent = Math.floor(timeLeft/60) + ":" + String(Math.floor(timeLeft%60)).padStart(2,"0");
+    $("timerFill").style.width = (timeLeft/120*100) + "%";
+    const med = human();
+    if(med){
+      $("hudCoins").textContent = med.coins + " 🪙";
+      if(guestJoined && !guestSpectator && prevState==="playing"){
+        if(prevMyAlive && !med.alive){ toast("🐂 Caught with no hearts left — you're out! You're spectating now — watch the rest of the run."); }
+        else if(med.alive && med.hearts < prevMyHearts){ toast("💔 Caught! Lost a heart — " + med.hearts + " left, −5 coins"); }
+      }
+      prevMyAlive = med.alive; prevMyHearts = med.hearts;
+    }
+    $("hudAlive").textContent = runners.filter(r=>r.alive).length + " / " + Ld.start;
+    /* Leaderboard DOM rebuilds are throttled to ~2/s: this delta path
+       runs at 20 Hz, and rebuilding 30 leaderboard rows on every delta
+       was a major source of jank/lag on phones during play. The main
+       loop also refreshes the board on its own cadence. */
+    const nowD = Date.now();
+    if(nowD-_snapLbT>500){ _snapLbT=nowD; updateLobbyUI(); renderLB(); }
+    handleGuestPhase(snap, prevState);
+    return;
+  }
+  state = snap.state; levelIdx = snap.levelIdx; timeLeft = snap.timeLeft; elapsed = snap.elapsed || elapsed;
+  lobbyFilled = !!snap.lobbyFilled; applyJoinSnap(snap); lastWinner = snap.lastWinner; finalFieldSize = snap.finalFieldSize || 5;
+  // Snapshot data comes from another person's browser: sanitise every
+  // field before it is stored or rendered (colours are interpolated
+  // into innerHTML attributes by the leaderboard, coins into markup).
+  runners.forEach(r=>_prevPos.set("r:"+r.id, [r.x, r.y]));
+  candles.forEach((c,i)=>_prevPos.set("c:"+i, [c.x, c.y]));
+  runners = (snap.runners||[]).map(r=>{ const pv=_prevPos.get("r:"+String(r.id||"")); const tx=Number(r.x)||0, ty=Number(r.y)||0; return {id:String(r.id||""), name:sanitizeName(r.name), color:sanitizeColor(r.color), accent:sanitizeColor(r.accent), icon:sanitizeIcon(r.icon), coins:Number(r.coins)||0, alive:!!r.alive,
+    x: pv?pv[0]:tx, y: pv?pv[1]:ty, _tx:tx, _ty:ty, hearts:Number(r.hearts==null?2:r.hearts)||0, bot:!!r.bot, isRemote: r.id!=="host" && !r.bot,
+    you: r.id===myId, dir:{x:0,y:0}, want:{x:0,y:0}, speed:4, inv: r.inv?0.2:0, think:0, skill:1}; });
+  candles = (snap.candles||[]).map((c,i)=>{ const pv=_prevPos.get("c:"+i); const tx=Number(c.x)||0, ty=Number(c.y)||0; return {x: pv?pv[0]:tx, y: pv?pv[1]:ty, _tx:tx, _ty:ty, mouth:Number(c.mouth)||0, bull:sanitizeBull(c.bull)||"#E84142", bullDark:bullDarkFor(sanitizeBull(c.bull)||"#E84142"), face:c.face===1?1:-1, speed:0, path:[], repath:0, want:{x:0,y:0}, dir:{x:0,y:0}}; });
+  if(snap.lastWinner){ const w=snap.lastWinner; lastWinner = { room:String(w.room||"").replace(/[<>&"']/g,"").slice(0,16), name:sanitizeName(w.name), coins:Number(w.coins)||0, players:Number(w.players)||5 }; }
+  if(snap.coins){
+    coins = snap.coins.map(a=>({x:Number(a[0])||0, y:Number(a[1])||0, big:!!a[2], taken:!!a[3], ph:((Number(a[0])||0)*7+(Number(a[1])||0)*13)%6.28}));
+  } else if(typeof snap.ct==="string" && coins.length===snap.ct.length){
+    for(let i=0;i<coins.length;i++) coins[i].taken = snap.ct.charCodeAt(i)===49;
+  }
+  const L = LEVELS[levelIdx] || LEVELS[0];
+  $("hudLevel").textContent = L.n + " / 3";
+  $("hudTime").textContent = Math.floor(timeLeft/60) + ":" + String(Math.floor(timeLeft%60)).padStart(2,"0");
+  $("timerFill").style.width = (timeLeft/120*100) + "%";
+  const me = human();
+  if(me){
+    $("hudCoins").textContent = me.coins + " 🪙";
+    if(guestJoined && !guestSpectator && prevState==="playing"){
+      if(prevMyAlive && !me.alive){ toast("🐂 Caught with no hearts left — you're out! You're spectating now — watch the rest of the run."); }
+      else if(me.alive && me.hearts < prevMyHearts){ toast("💔 Caught! Lost a heart — " + me.hearts + " left, −5 coins"); }
+    }
+    prevMyAlive = me.alive; prevMyHearts = me.hearts;
+  }
+  $("hudAlive").textContent = runners.filter(r=>r.alive).length + " / " + L.start;
+  const nowF = Date.now();
+  if(nowF-_snapLbT>500){ _snapLbT=nowF; updateLobbyUI(); renderLB(); }
+  handleGuestPhase(snap, prevState);
+}
+function handleGuestPhase(snap, prevState){
+  if(!guestJoined) return;
+  const st = snap.state;
+  if(st===prevGuestState && st!=="levelEnd" && st!=="over") { if(st==="playing") hideOverlay(); return; }
+  prevGuestState = st;
+  const me = human();
+  const L = LEVELS[snap.levelIdx] || LEVELS[0];
+  if(st==="playing"){ hideOverlay(); return; }
+  if(st==="paused"){ showOverlay("⏸ Paused by the host","The host paused the game — the bulls are frozen mid-charge.","Waiting…", null); return; }
+  if(st==="lobby"){ if(!guestSpectator) showOverlay("✅ You’re in!","Back in the lobby for room " + roomCode + ". The host will start the next game — stay on this page.","Waiting for host…", null); return; }
+  if(st==="levelEnd"){
+    const aliveSorted = (snap.runners||[]).filter(r=>r.alive).slice().sort((a,b)=>b.coins-a.coins);
+    const cut = L.advance;
+    const advancers = aliveSorted.slice(0, cut);
+    const iAmIn = me && me.alive && advancers.some(r=>r.id===myId);
+    const rank = me ? (aliveSorted.findIndex(r=>r.id===myId)+1) : 0;
+    if(guestSpectator){ showOverlay("Level " + L.n + " done","The field is cut to " + cut + " runners for Level " + (L.n+1) + ". You’re spectating — the next lobby is yours.","Watching…", null); }
+    else if(iAmIn){ showOverlay("✅ You advance to Level " + (L.n+1) + "!","You finished <b style='color:#fff'>#" + rank + "</b> of the survivors with <b style='color:#fff'>" + me.coins + " coins</b>. The host starts the next level — get ready.","Get ready…", null); }
+    else { showOverlay("🐂 The run ends here", me && me.alive ? "You survived Level " + L.n + " but finished <b style='color:#fff'>#" + rank + "</b> — only the top " + cut + " advance. You had <b style='color:#fff'>" + me.coins + " coins</b>. You’re spectating the rest." : "You were caught on Level " + L.n + " with <b style='color:#fff'>" + (me?me.coins:0) + " coins</b>. You’re spectating the rest of the run.","Spectating…", null); }
+    return;
+  }
+  if(st==="over"){
+    const w = lastWinner; // sanitised in applySnapshot — never render snap.lastWinner raw
+    const iWon = w && me && w.name===me.name && guestJoined && !guestSpectator && me.alive && (snap.runners||[]).filter(r=>r.alive).sort((a,b)=>b.coins-a.coins)[0] && (snap.runners||[]).filter(r=>r.alive).sort((a,b)=>b.coins-a.coins)[0].id===myId;
+    showOverlay(iWon ? "🏆 You win the Pac Run!" : "🏆 " + (w ? escapeHtml(w.name) : "Nobody") + " wins!",
+      (w ? "<b style='color:#fff'>" + escapeHtml(w.name) + "</b> survived all 3 levels with <b style='color:#fff'>" + (Number(w.coins)||0) + " coins</b>." : "Every runner got caught. The bulls win this one.") + (me ? "<br><br>Your run: <b style='color:#fff'>" + (Number(me.coins)||0) + " coins</b> · " + (me.alive ? "survived to the end" : "caught") + "." : ""),
+      "Waiting for host…", null);
+    return;
+  }
+}
+let guestPeerAttempts = 0, guestRetryT = null;
+function initGuestPeer(){
+  /* Same resilience as the host side: the library loads from several
+     CDNs, and the relay connection retries with backoff instead of
+     dying on the first unanswered handshake. */
+  whenLib("Peer", ok=>{
+    if(!ok){
+      /* Same resilience as the host side: a failed library load is not
+         the end of joining — keep retrying from the backup CDNs in
+         the background instead of leaving Join disabled for good. */
+      setNetStatus("wait","Retrying library","The multiplayer library didn’t load yet — retrying automatically from backup sources. Keep this page open; the Join button lights up the moment it lands.");
+      const b=$("btnJoinRoom"); if(b){ b.disabled=true; b.textContent="Connecting…"; }
+      setTimeout(()=>{ if(libState.Peer===false){ libState.Peer=null; libWaiters.Peer=[]; loadLib("Peer"); initGuestPeer(); } }, 6000);
+      return;
+    }
+    tryGuestPeer();
+  });
+}
+function tryGuestPeer(){
+  guestPeerAttempts++;
+  let p = null, settled = false, wd = null;
+  const fail = ()=>{
+    if(settled) return; settled = true;
+    if(wd) clearTimeout(wd);
+    try{ if(p) p.destroy(); }catch(_){}
+    if(peer===p) peer = null;
+    scheduleGuestRetry();
+  };
+  try{ p = new Peer(PEER_OPTS); }catch(e){ fail(); return; }
+  peer = p;
+  wd = setTimeout(fail, 12000);
+  p.on("open", ()=>{
+    if(settled) return; settled = true; clearTimeout(wd);
+    guestPeerAttempts = 0; _guestStuckTries = 0;
+    setNetStatus("wait","Connecting to host","You scanned into room <b class=\"mono\">" + roomCode + "</b> — connecting this phone to the host now. Pick your name and icon, then tap <b>Join room</b>.");
+    const b=$("btnJoinRoom"); if(b){ b.disabled=false; b.textContent="Join room"; b.onclick=guestJoinRoom; }
+    /* A rebuilt relay peer never rejoins a game by itself. Before a
+       first join it simply re-establishes the QR transport channel;
+       after a kick, only a deliberate tap on Join can start a fresh
+       join attempt, and only as a new player. */
+    if(!hasJoinedOnce && !guestKicked) preconnectHost();
+  });
+  p.on("disconnected", ()=>{
+    // Broker-socket recovery is for phones that haven't joined yet.
+    // A joined phone lives or dies by its data channel to the host:
+    // if that channel drops, the phone is out (see the heartbeat),
+    // and reconnecting the broker must never resurrect its runner.
+    if(peer===p && !p.destroyed && !guestJoined && !guestKicked){ try{ p.reconnect(); }catch(_){} }
+  });
+  p.on("error", err=>{
+    const t = err && err.type ? err.type : "";
+    if(t==="peer-unavailable"){
+      setNetStatus("err","Host not reachable","No host answered for room <b class=\"mono\">" + roomCode + "</b>. The host may have closed their tab — ask them to reopen the game and show a fresh QR code.");
+      const b=$("btnJoinRoom"); if(b && !guestJoined){ b.disabled=false; b.textContent="Join room"; }
+      return;
+    }
+    if(t==="network" || t==="server-error" || t==="socket-error" || t==="socket-closed") fail();
+  });
+}
+function scheduleGuestRetry(){
+  // Before a first join, the relay connection keeps retrying forever
+  // (backoff capped at 8 s) so a phone that scanned early can still
+  // connect the moment the relay answers. This retries the transport
+  // only — it never rejoins a game a phone was kicked out of.
+  const delay = Math.min(1200 * Math.pow(1.5, Math.min(guestPeerAttempts-1, 6)), 8000);
+  setNetStatus("wait","Reconnecting","The relay didn’t answer — retrying automatically in " + Math.max(1, Math.round(delay/1000)) + "s (attempt " + (guestPeerAttempts+1) + ", keeps trying until it connects)…");
+  const b=$("btnJoinRoom"); if(b && !guestJoined){ b.disabled=false; b.textContent="Join room"; b.onclick=guestJoinRoom; }
+  clearTimeout(guestRetryT);
+  guestRetryT = setTimeout(tryGuestPeer, delay);
+}
+
+/* ================= self-healing watchdog =================
+   Every 4 s, check the signalling links are actually alive — not
+   just created. Host: a destroyed/disconnected peer is rebuilt.
+   Guest: the same recovery applies ONLY before a first join; once a
+   phone has joined, its fate is the data channel's (the 500 ms
+   heartbeat check below) — a dropped phone is out and stays out
+   until a human taps Join again. Phone liveness itself is swept
+   every 500 ms on the host (hostLinkSweep) and on the phone
+   (guestLinkCheck), so a dead connection is removed in seconds,
+   not minutes. */
+let _guestStuckTries = 0;
+function healCheck(){
+  if(IS_GUEST){
+    guestLinkCheck();
+    if(guestKicked) return;
+    if(guestJoined){ if(hostConn && hostConn.open) _guestStuckTries = 0; return; }
+    if(peer && peer.destroyed){ guestPeerAttempts = 0; tryGuestPeer(); return; }
+    if(peer && !peer.open && !peer.destroyed){
+      // Broker socket down before joining: reconnect it, and rebuild
+      // the peer if it stays down across several checks.
+      try{ peer.reconnect(); }catch(_){}
+      _guestStuckTries++;
+      if(_guestStuckTries>=3){ _guestStuckTries = 0; try{ peer.destroy(); }catch(_){} guestPeerAttempts = 0; tryGuestPeer(); }
+      return;
+    }
+    if(peer && peer.open){
+      if(hostConn && !hostConn.open && Date.now()-(hostConn._createdAt||0) > 10000){
+        const old = hostConn; hostConn = null; try{ old.close(); }catch(_){}
+        /* If the dead channel was carrying a tapped Join, rebuild
+           WITH the join so one tap still gets the player in once
+           the host is reachable — don't silently drop the attempt
+           back to a bare preconnect they must tap through again. */
+        if(old._joinName && !guestKicked){ guestJoining = false; createHostConnection(old._joinName); }
+        else preconnectHost(); // the host may have come online since the first attempt
+      } else if(!hostConn) preconnectHost();
+      if(hostConn && hostConn.open) _guestStuckTries = 0;
+    }
+  } else {
+    if(netMode!=="host" && libState.Peer===true && (!peer || peer.destroyed)){
+      clearTimeout(hostRetryT); tryHostPeer();
+    }
+    if(peer && peer.disconnected && !peer.destroyed){ try{ peer.reconnect(); }catch(_){} }
+    // Phone removals are handled by hostLinkSweep (500 ms) — there
+    // are no held seats here for a slower sweep to release.
+  }
+}
+setInterval(healCheck, 4000);
+setInterval(()=>{ if(IS_HOST) hostLinkSweep(); else guestLinkCheck(); }, 500);
+window.addEventListener("online", ()=>{ setTimeout(healCheck, 400); });
+window.addEventListener("offline", ()=>{
+  // The browser knows the instant this phone loses its network:
+  // a joined phone is out right then, not when a timer notices.
+  if(IS_GUEST && guestJoined) declareGuestKicked("This phone went offline.");
+  else if(IS_GUEST) setNetStatus("err","You're offline","This phone has no internet connection right now. When it comes back, tap <b>Join room</b> to connect.");
+});
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(healCheck, 400); });
+/* iOS restores pages from the back/forward cache without a fresh
+   load — pageshow is the reliable "you're back" hook there. */
+window.addEventListener("pageshow", ()=>{ setTimeout(healCheck, 400); });
+
+/* ================= init ================= */
+if(IS_GUEST){
+  myId = "__not-joined__";
+  runners = []; candles = []; coins = [];
+  const hk=$("hudCoinsK"); if(hk) hk.textContent="Your coins"; // guests DO play: the cell is theirs (the host sees "Top coins")
+  scatterCoins();
+  updateLobbyUI(); updateJoinUI(); renderLB();
+  $("hudAlive").textContent = "0 / 30";
+  showOverlay("📱 You scanned into room " + roomCode, "This page is connecting to the host now. Pick your runner name on the right — your icon gets fun random colours — then tap <b style='color:#fff'>Join room</b>. You're in only when this phone says “You're in”. The host runs the maze — you steer your own icon from this phone.", "Join from the panel →", null);
+  const jb = $("btnJoinRoom"); if(jb){ jb.disabled = true; jb.textContent = "Connecting…"; jb.onclick = guestJoinRoom; }
+  initGuestPeer();
+} else {
+  runners=[]; updateLobbyUI(); updateJoinUI(); renderLB(); scatterCoins();
+  loadLib("ethers"); // host-only library, loaded here so phones never pay for it
+  initDemo(); $("overlay").classList.add("attract"); // Ready screen opens on the live demo chase
+  initHostPeer();
+}
+</script>
+</body>
+</html>
